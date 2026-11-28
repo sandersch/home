@@ -12,7 +12,11 @@ root = Path(__file__).resolve().parents[2]
 source = yaml.safe_load((root / 'infrastructure/monitoring/configs/alert-rules.yaml').read_text())
 group = next(g for g in source['spec']['groups'] if g['name'] == 'homelab.zigbee2mqtt')
 rules = {r['alert']: r for r in group['rules']}
-assert set(rules) == {'Zigbee2MQTTBridgeUnhealthy', 'Zigbee2MQTTDevicesUnavailable'}, set(rules)
+assert set(rules) == {
+    'Zigbee2MQTTBridgeUnhealthy',
+    'Zigbee2MQTTDevicesUnavailable',
+    'Zigbee2MQTTExporterDown',
+}, set(rules)
 
 scrape = {'namespace': 'zigbee2mqtt', 'pod': 'zigbee2mqtt-mqtt-exporter-abc', 'job': 'zigbee2mqtt-mqtt-exporter'}
 # The 2026-11-22 entities: six routers, one battery sensor, and one group.
@@ -41,9 +45,10 @@ def healthy_bridge(minutes=120):
 
 
 def exporter_replicas(value, minutes=120):
+    values = value if isinstance(value, str) else f'{value}x{minutes}'
     return {'series': 'kube_deployment_status_replicas_available{namespace="zigbee2mqtt",'
                       'deployment="zigbee2mqtt-mqtt-exporter",job="kube-state-metrics"}',
-            'values': f'{value}x{minutes}'}
+            'values': values}
 
 
 def expected(alert):
@@ -61,7 +66,8 @@ tests = [
     case('all devices online stay quiet',
          healthy_bridge() + [exporter_replicas(1)] + all_online,
          [('60m', 'Zigbee2MQTTDevicesUnavailable', []),
-          ('60m', 'Zigbee2MQTTBridgeUnhealthy', [])]),
+          ('60m', 'Zigbee2MQTTBridgeUnhealthy', []),
+          ('60m', 'Zigbee2MQTTExporterDown', [])]),
     case('one device offline stays quiet',
          healthy_bridge() + [exporter_replicas(1)]
          + [availability(routers[0], '0x120')]
@@ -86,9 +92,25 @@ tests = [
          healthy_bridge() + [exporter_replicas(1)],
          [('4m', 'Zigbee2MQTTDevicesUnavailable', []),
           ('6m', 'Zigbee2MQTTDevicesUnavailable', [expected('Zigbee2MQTTDevicesUnavailable')])]),
-    case('missing availability metrics stay quiet when the exporter is down',
-         healthy_bridge() + [exporter_replicas(0)],
-         [('60m', 'Zigbee2MQTTDevicesUnavailable', [])]),
+    case('brief Recreate rollout stays quiet across all Zigbee alerts',
+         healthy_bridge() + [exporter_replicas('1x10 0x3 1x107')] + all_online,
+         [('12m', 'Zigbee2MQTTExporterDown', []),
+          ('15m', 'Zigbee2MQTTExporterDown', []),
+          ('60m', 'Zigbee2MQTTExporterDown', [])]),
+    case('missing availability metrics stay quiet while exporter is down, and exporter-down fires after ten minutes',
+         [exporter_replicas(0)],
+         [('9m', 'Zigbee2MQTTExporterDown', []),
+          ('11m', 'Zigbee2MQTTExporterDown', [expected('Zigbee2MQTTExporterDown')]),
+          ('60m', 'Zigbee2MQTTDevicesUnavailable', []),
+          ('60m', 'Zigbee2MQTTBridgeUnhealthy', [])]),
+    case('missing exporter deployment metric fires after ten minutes',
+         [],
+         [('9m', 'Zigbee2MQTTExporterDown', []),
+          ('11m', 'Zigbee2MQTTExporterDown', [expected('Zigbee2MQTTExporterDown')])]),
+    case('recovered exporter resolves exporter-down',
+         [exporter_replicas('0x20 1x100')],
+         [('15m', 'Zigbee2MQTTExporterDown', [expected('Zigbee2MQTTExporterDown')]),
+          ('25m', 'Zigbee2MQTTExporterDown', [])]),
 ]
 
 with tempfile.TemporaryDirectory(prefix='zigbee2mqtt-alerts-') as directory:

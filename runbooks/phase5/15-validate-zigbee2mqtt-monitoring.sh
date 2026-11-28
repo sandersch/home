@@ -275,6 +275,16 @@ jq -e '
   || die "Zigbee2MQTTDevicesUnavailable is missing, unhealthy, active, or has the wrong delay"
 jq -e '
       [.data.groups[].rules[] |
+        select(.name == "Zigbee2MQTTExporterDown")] as $rules |
+      ($rules | length) == 1 and
+      $rules[0].health == "ok" and
+      $rules[0].state == "inactive" and
+      ($rules[0].lastError == null or $rules[0].lastError == "") and
+      $rules[0].duration == 600
+    ' "$tmpdir/prometheus-alert-rules.json" >/dev/null \
+  || die "Zigbee2MQTTExporterDown is missing, unhealthy, active, or has the wrong delay"
+jq -e '
+      [.data.groups[].rules[] |
         select(.name == "CriticalEndpointDown")] as $rules |
       ($rules | length) == 1 and
       $rules[0].health == "ok" and

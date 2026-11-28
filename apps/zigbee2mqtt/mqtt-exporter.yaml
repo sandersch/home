@@ -3,6 +3,11 @@ kind: Deployment
 metadata:
   name: zigbee2mqtt-mqtt-exporter
   namespace: zigbee2mqtt
+  annotations:
+    # Temporary one-time migration from API-defaulted RollingUpdate to Recreate;
+    # Flux SSA otherwise preserves the unowned rollingUpdate block and Kubernetes
+    # rejects type: Recreate. Remove after Flux reconciles apps.
+    kustomize.toolkit.fluxcd.io/force: Enabled
   labels:
     app.kubernetes.io/name: zigbee2mqtt-mqtt-exporter
     app.kubernetes.io/part-of: zigbee2mqtt
@@ -62,8 +67,9 @@ spec:
               value: "True"
             # Enforced in mqtt-exporter before Prometheus metricRelabelings
             # drops per-device bridge/health counters (~4 metrics per device).
-            # 1024 leaves headroom for mesh growth without silently dropping
-            # mqtt_zigbee_availability or mqtt_response_time on restart.
+            # 1024 leaves headroom for mesh growth without hitting the metric
+            # cap and dropping mqtt_zigbee_availability or mqtt_response_time
+            # on restart.
             - name: MAX_METRICS
               value: "1024"
             - name: PROMETHEUS_PORT

@@ -25,7 +25,9 @@ SLZB-MRW10U Zigbee coordinator into the existing authenticated Mosquitto broker.
   alert fires when the combined bridge signal remains unhealthy for five minutes.
   A second critical alert fires when at least half of the tracked devices and groups
   stay unavailable for five minutes. That catches a radio that accepts commands but
-  delivers nothing while the bridge still looks healthy.
+  delivers nothing while the bridge still looks healthy. A third critical alert
+  fires if the exporter itself stays at zero available replicas (or disappears) for
+  ten minutes so a failed exporter rollout cannot silently blind the other two.
 - Separate critical blackbox TCP probes check the coordinator's Zigbee socket
   `slzb-mrw10u.iot.matrix:7638` and Z-Wave socket `slzb-mrw10u.iot.matrix:6638`
   every 30 seconds and use the shared `CriticalEndpointDown` rule after three
@@ -41,11 +43,7 @@ Run `./runbooks/phase5/15-validate-zigbee2mqtt-monitoring.sh` after monitoring c
 and during periodic monitoring drills. The non-disruptive helper validates the live
 critical ingress and Zigbee/Z-Wave coordinator TCP probes, MQTT exporter target,
 bridge-health and device-availability metrics, and inactive Zigbee2MQTT/endpoint
-alerts without publishing synthetic retained state. When upgrading an existing
-cluster from the default `RollingUpdate` strategy on `zigbee2mqtt-mqtt-exporter`,
-run `./runbooks/phase5/migrate-mqtt-exporter-recreate.sh` with `homelab-admin`
-before Flux reconciles `apps` so the API-defaulted `rollingUpdate` block is cleared
-in the same merge patch as switching to `Recreate`.
+alerts without publishing synthetic retained state.
 
 The workload, coordinator connection, broker connection, frontend, exporter, and
 monitoring paths passed live validation on 2026-08-16. Device pairing and Home
