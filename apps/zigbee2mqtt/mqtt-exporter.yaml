@@ -3,11 +3,6 @@ kind: Deployment
 metadata:
   name: zigbee2mqtt-mqtt-exporter
   namespace: zigbee2mqtt
-  annotations:
-    # Temporary one-time migration from API-defaulted RollingUpdate to Recreate;
-    # Flux SSA otherwise preserves the unowned rollingUpdate block and Kubernetes
-    # rejects type: Recreate. Remove after Flux reconciles apps.
-    kustomize.toolkit.fluxcd.io/force: Enabled
   labels:
     app.kubernetes.io/name: zigbee2mqtt-mqtt-exporter
     app.kubernetes.io/part-of: zigbee2mqtt
