@@ -122,6 +122,32 @@ spec:
           annotations:
             description: At least half of the devices and groups Zigbee2MQTT tracks have been unavailable for five minutes, or per-device availability metrics are missing while the exporter is running. The bridge may still report online; check the coordinator radio.
             summary: Most Zigbee devices are unavailable
+        # Both alerts above gate their absent() arms on available exporter
+        # replicas so brief Recreate rollouts do not page. Alert separately if
+        # the exporter stays unavailable or disappears, which would otherwise
+        # blind both critical Zigbee alerts on a failed rollout.
+        - alert: Zigbee2MQTTExporterDown
+          expr: |
+            max(
+              (
+                kube_deployment_status_replicas_available{
+                  namespace="zigbee2mqtt",
+                  deployment="zigbee2mqtt-mqtt-exporter"
+                } == 0
+              )
+              or absent(
+                kube_deployment_status_replicas_available{
+                  namespace="zigbee2mqtt",
+                  deployment="zigbee2mqtt-mqtt-exporter"
+                }
+              )
+            )
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            description: The Zigbee2MQTT MQTT exporter has had zero available replicas (or its deployment metric has been missing) for ten minutes, blinding Zigbee2MQTTBridgeUnhealthy and Zigbee2MQTTDevicesUnavailable.
+            summary: Zigbee2MQTT MQTT exporter is unavailable
     - name: homelab.backups
       rules:
         - alert: ResticBackupFailed

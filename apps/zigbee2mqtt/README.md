@@ -25,7 +25,9 @@ SLZB-MRW10U Zigbee coordinator into the existing authenticated Mosquitto broker.
   alert fires when the combined bridge signal remains unhealthy for five minutes.
   A second critical alert fires when at least half of the tracked devices and groups
   stay unavailable for five minutes. That catches a radio that accepts commands but
-  delivers nothing while the bridge still looks healthy.
+  delivers nothing while the bridge still looks healthy. A third critical alert
+  fires if the exporter itself stays at zero available replicas (or disappears) for
+  ten minutes so a failed exporter rollout cannot silently blind the other two.
 - Separate critical blackbox TCP probes check the coordinator's Zigbee socket
   `slzb-mrw10u.iot.matrix:7638` and Z-Wave socket `slzb-mrw10u.iot.matrix:6638`
   every 30 seconds and use the shared `CriticalEndpointDown` rule after three

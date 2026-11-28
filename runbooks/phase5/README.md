@@ -106,11 +106,12 @@ minutes, and the critical HTTPS blackbox probe to be successful. It requires
 per-device availability series in both the exporter and Prometheus, with more than
 half of the tracked devices and groups online. It also confirms that the SLZB
 coordinator's Zigbee (`7638`) and Z-Wave (`6638`) critical TCP probes succeed and
-that `Zigbee2MQTTBridgeUnhealthy`, `Zigbee2MQTTDevicesUnavailable`, and the shared
-`CriticalEndpointDown` rule are loaded with the expected delays and evaluate without
-errors or an active coordinator alert. The `homelab.zigbee2mqtt` rule logic is
-unit-tested in CI by `test-zigbee2mqtt-alerts.py`, including a replay of the
-2026-11-22 coordinator incident.
+that `Zigbee2MQTTBridgeUnhealthy`, `Zigbee2MQTTDevicesUnavailable`,
+`Zigbee2MQTTExporterDown`, and the shared `CriticalEndpointDown` rule are loaded
+with the expected delays and evaluate without errors or an active coordinator
+alert. The `homelab.zigbee2mqtt` rule logic is unit-tested in CI by
+`test-zigbee2mqtt-alerts.py`, including a replay of the 2026-11-22 coordinator
+incident.
 
 This gate is non-disruptive: it does not change retained MQTT state, restart a
 workload, or inject an alert. Notification delivery is covered independently by

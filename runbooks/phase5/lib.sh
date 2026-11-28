@@ -200,7 +200,9 @@ assert_phase5_observability_invariants() {
   # shellcheck disable=SC2016 # $pod/$container are jq variables, not shell variables.
   yq -e '
     select(.kind == "Deployment" and .metadata.name == "zigbee2mqtt-mqtt-exporter") |
-    .spec.template.spec as $pod |
+    .spec.strategy.type == "Recreate" and
+    .spec.strategy.rollingUpdate == null and
+    (.spec.template.spec as $pod |
     $pod.priorityClassName == "homelab-critical" and
     $pod.automountServiceAccountToken == false and
     $pod.securityContext.runAsNonRoot == true and
@@ -225,15 +227,17 @@ assert_phase5_observability_invariants() {
       any($container.env[];
         .name == "ZIGBEE2MQTT_AVAILABILITY" and .value == "True") and
       any($container.env[];
+        .name == "MAX_METRICS" and .value == "1024") and
+      any($container.env[];
         .name == "MQTT_USERNAME" and
         .valueFrom.secretKeyRef.name == "zigbee2mqtt-auth" and
         .valueFrom.secretKeyRef.key == "ZIGBEE2MQTT_CONFIG_MQTT_USER") and
       any($container.env[];
         .name == "MQTT_PASSWORD" and
         .valueFrom.secretKeyRef.name == "zigbee2mqtt-auth" and
-        .valueFrom.secretKeyRef.key == "ZIGBEE2MQTT_CONFIG_MQTT_PASSWORD"))
+        .valueFrom.secretKeyRef.key == "ZIGBEE2MQTT_CONFIG_MQTT_PASSWORD")))
   ' "$REPO_ROOT/apps/zigbee2mqtt/mqtt-exporter.yaml" >/dev/null \
-    || die "Zigbee2MQTT MQTT exporter image, topics, credentials, resources, probes, or security settings changed unexpectedly"
+    || die "Zigbee2MQTT MQTT exporter strategy, image, topics, MAX_METRICS, credentials, resources, probes, or security settings changed unexpectedly"
   yq -e '
     select(.kind == "ServiceMonitor" and .metadata.name == "zigbee2mqtt-mqtt-health") |
     .spec.namespaceSelector.matchNames == ["zigbee2mqtt"] and
@@ -273,6 +277,17 @@ assert_phase5_observability_invariants() {
       (.expr | contains("kube_deployment_status_replicas_available")))
   ' "$PHASE5_OBSERVABILITY_CONFIG_DIR/alert-rules.yaml" >/dev/null \
     || die "Zigbee2MQTT device-availability alert changed unexpectedly"
+  yq -e '
+    select(.kind == "PrometheusRule" and .metadata.name == "homelab-alerts") |
+    any(.spec.groups[].rules[];
+      .alert == "Zigbee2MQTTExporterDown" and
+      .for == "10m" and
+      .labels.severity == "critical" and
+      (.expr | contains("kube_deployment_status_replicas_available")) and
+      (.expr | contains("== 0")) and
+      (.expr | contains("absent(")))
+  ' "$PHASE5_OBSERVABILITY_CONFIG_DIR/alert-rules.yaml" >/dev/null \
+    || die "Zigbee2MQTT MQTT exporter availability alert changed unexpectedly"
   yq -e '.resources | index("zigbee2mqtt-mqtt-health.yaml") != null' \
     "$PHASE5_OBSERVABILITY_CONFIG_DIR/kustomization.yaml" >/dev/null \
     || die "Zigbee2MQTT MQTT health ServiceMonitor is not included in monitoring-configs"
