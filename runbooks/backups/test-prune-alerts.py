@@ -10,7 +10,7 @@ import yaml
 
 root = Path(__file__).resolve().parents[2]
 source = yaml.safe_load((root / 'infrastructure/monitoring/configs/alert-rules.yaml').read_text())
-names = ['ResticBackupFailed', 'ResticPruneFailed', 'ResticVerifyFailed', 'ResticVaultPruneOverdue', 'ResticAppstateRetentionSkipped']
+names = ['ResticBackupFailed', 'ResticPruneFailed', 'ResticVerifyFailed', 'ResticVaultPruneOverdue', 'ResticAppstateRetentionSkipped', 'ResticAppstateSizeStale']
 rules = {r['alert']: r for g in source['spec']['groups'] for r in g['rules'] if r.get('alert') in names}
 cron = '{namespace="monitoring",cronjob="restic-vault-prune"}'
 nas = '{dataset="vault",destination="nas"}'
@@ -88,6 +88,24 @@ tests += [case('first backup failure (including pod-less Job failure)', backup_j
           case('backup condition=false does not fire', backup_not_failed, 'ResticBackupFailed'),
           case('backup failure after prior success', dict(backup_job, **{'kube_cronjob_status_last_successful_time' + backup_cron: 10}), 'ResticBackupFailed', backup_labels, annotations=backup_annotations),
           case('later backup success clears failure', dict(backup_job, **{'kube_cronjob_status_last_successful_time' + backup_cron: 30}), 'ResticBackupFailed')]
+size_nas = 'homelab_restic_repository_size_timestamp_seconds{dataset="appstate",destination="nas"}'
+size_b2 = 'homelab_restic_repository_size_timestamp_seconds{dataset="appstate",destination="b2"}'
+size_ann_nas = {
+    'description': 'appstate/nas repository size metric is missing or stale, so ceiling alerting cannot detect growth.',
+    'summary': 'Appstate repository size metric is stale',
+}
+size_ann_b2 = {
+    'description': 'appstate/b2 repository size metric is missing or stale, so ceiling alerting cannot detect growth.',
+    'summary': 'Appstate repository size metric is stale',
+}
+tests += [
+    case('fresh appstate size metrics stay quiet', {size_nas: -2 * 86400, size_b2: -9 * 86400}, 'ResticAppstateSizeStale'),
+    case('stale appstate NAS size metric waits 30m', {size_nas: -4 * 86400, size_b2: -2 * 86400}, 'ResticAppstateSizeStale', evaluations=('29m',)),
+    case('stale appstate NAS size metric fires after 30m', {size_nas: -4 * 86400, size_b2: -2 * 86400}, 'ResticAppstateSizeStale', {'dataset': 'appstate', 'destination': 'nas'}, annotations=size_ann_nas),
+    case('missing appstate NAS size metric fires', {size_b2: -2 * 86400}, 'ResticAppstateSizeStale', {'dataset': 'appstate', 'destination': 'nas'}, annotations=size_ann_nas),
+    case('stale appstate B2 size metric fires after 10d', {size_nas: -1 * 86400, size_b2: -11 * 86400}, 'ResticAppstateSizeStale', {'dataset': 'appstate', 'destination': 'b2'}, annotations=size_ann_b2),
+    case('missing appstate B2 size metric fires', {size_nas: -1 * 86400}, 'ResticAppstateSizeStale', {'dataset': 'appstate', 'destination': 'b2'}, annotations=size_ann_b2),
+]
 base = {'kube_cronjob_spec_suspend' + cron: 0,
         'homelab_backup_repository_enrolled' + b2: 1,
         'homelab_backup_repository_enrollment_timestamp_seconds' + b2: 1,

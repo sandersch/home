@@ -419,8 +419,8 @@ data:
         log "WARN: failed to create temporary size metric file for appstate/$target_tag"
         return 0
       fi
-      if ! printf 'homelab_restic_repository_size_bytes{dataset="appstate",destination="%s"} %s\nhomelab_restic_repository_ceiling_bytes{dataset="appstate",destination="%s"} %s\n' \
-        "$target_tag" "$repo_bytes" "$target_tag" "$ceiling_bytes" >"$tmp_metric" \
+      if ! printf 'homelab_restic_repository_size_bytes{dataset="appstate",destination="%s"} %s\nhomelab_restic_repository_ceiling_bytes{dataset="appstate",destination="%s"} %s\nhomelab_restic_repository_size_timestamp_seconds{dataset="appstate",destination="%s"} %s\n' \
+        "$target_tag" "$repo_bytes" "$target_tag" "$ceiling_bytes" "$target_tag" "$(date +%s)" >"$tmp_metric" \
         || ! chmod 0644 "$tmp_metric" \
         || ! mv -f "$tmp_metric" "$size_metric"; then
         rm -f "$tmp_metric"

@@ -172,6 +172,7 @@ with tempfile.TemporaryDirectory(prefix='backup-review-') as directory:
     size_text = size_prom.read_text()
     assert 'homelab_restic_repository_size_bytes{dataset="appstate",destination="nas"} ' in size_text, size_text
     assert 'homelab_restic_repository_ceiling_bytes{dataset="appstate",destination="nas"} 268435456000\n' in size_text, size_text
+    assert 'homelab_restic_repository_size_timestamp_seconds{dataset="appstate",destination="nas"} ' in size_text, size_text
     retention_text = retention_prom.read_text()
     assert 'homelab_restic_appstate_retention_last_success_timestamp_seconds{destination="nas"} 12345\n' in retention_text, retention_text
 

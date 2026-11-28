@@ -1643,6 +1643,7 @@ except for the deliberately mount-gated filesystem rule described below:
 | `ResticOfflineDriveRotationOverdue` | last successful rotation of an individual drive older than 300d (warning) — per drive |
 | `ResticReplicationLag` | prune reports unreplicated or unvalidated NAS candidates awaiting B2 (warning) |
 | `ResticRepoNearCeiling` | repo size above 80% of its ceiling for `vault` or `appstate` on NAS/B2 (warning) |
+| `ResticAppstateSizeStale` | `appstate` repository size metric is missing or older than 3d (NAS) / 10d (B2) (warning) |
 | `ResticRepositoryCheckOverdue` | no successful monthly structural + rotating data check in 40d (warning) — per NAS/B2 repo; vault destinations arm only while mounted |
 | `ResticQuarterlyRestoreDrillOverdue` | newest recorded `vault` (`nas` or `b2`) online semantic restore drill older than 100d, or vault drill metrics absent while vault is enrolled and mounted (warning) |
 | `ResticRestoreDrillOverdue` | individual `appstate` (`nas` or `b2`) or enrolled/mounted `vault` (`nas` or `b2`) destination without a recorded annual semantic drill in 400d, or metric absent (warning) |
