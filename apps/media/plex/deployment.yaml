@@ -36,13 +36,14 @@ spec:
           ports:
             - name: http
               containerPort: 32400
+          # 30m startup budget accommodates long post-upgrade database migrations.
           startupProbe:
             httpGet:
               path: /identity
               port: http
             periodSeconds: 5
             timeoutSeconds: 5
-            failureThreshold: 60
+            failureThreshold: 360
           readinessProbe:
             httpGet:
               path: /identity

@@ -92,13 +92,15 @@ spec:
             periodSeconds: 5
             timeoutSeconds: 5
             failureThreshold: 120
+          # ~5m liveness budget covers SQLite DB locks (e.g. *arr /ping) and
+          # in-place s6-overlay app restarts that do not re-trigger startupProbe.
           livenessProbe:
             httpGet:
               path: /api?mode=version
               port: sabnzbd
             periodSeconds: 30
-            timeoutSeconds: 5
-            failureThreshold: 3
+            timeoutSeconds: 10
+            failureThreshold: 10
           resources:
             requests:
               cpu: 125m
@@ -141,8 +143,8 @@ spec:
               path: /
               port: qbittorrent
             periodSeconds: 30
-            timeoutSeconds: 5
-            failureThreshold: 3
+            timeoutSeconds: 10
+            failureThreshold: 10
           resources:
             requests:
               cpu: 25m
@@ -181,8 +183,8 @@ spec:
               path: /ping
               port: prowlarr
             periodSeconds: 30
-            timeoutSeconds: 5
-            failureThreshold: 3
+            timeoutSeconds: 10
+            failureThreshold: 10
           resources:
             requests:
               cpu: 50m
@@ -217,8 +219,8 @@ spec:
               path: /ping
               port: radarr
             periodSeconds: 30
-            timeoutSeconds: 5
-            failureThreshold: 3
+            timeoutSeconds: 10
+            failureThreshold: 10
           resources:
             requests:
               cpu: 150m
@@ -255,8 +257,8 @@ spec:
               path: /ping
               port: sonarr
             periodSeconds: 30
-            timeoutSeconds: 5
-            failureThreshold: 3
+            timeoutSeconds: 10
+            failureThreshold: 10
           resources:
             requests:
               cpu: 100m
