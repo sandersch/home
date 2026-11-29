@@ -20,6 +20,8 @@ getent group nut >/dev/null || die "'nut' group missing — install the nut pack
 for f in nut.conf ups.conf upsd.conf; do
   install_file "nut/$f" "/etc/nut/$f" root:nut 640
 done
+install_file "systemd/system/nut-server.service.d/10-wait-online.conf" \
+  "/etc/systemd/system/nut-server.service.d/10-wait-online.conf" root:root 644
 
 step "Render the secret-bearing NUT configs (upsd.users, upsmon.conf)"
 # The same secret appears in upsd.users (password =) and upsmon.conf (MONITOR line);
@@ -76,8 +78,10 @@ else
 fi
 
 step "Enable + start the NUT stack"
+sudo systemctl daemon-reload
 sudo systemctl enable --now nut-driver-enumerator nut-server nut-monitor
-ok "nut-driver-enumerator, nut-server, nut-monitor enabled"
+sudo systemctl restart nut-server nut-monitor
+ok "nut-driver-enumerator, nut-server, nut-monitor enabled and restarted"
 
 step "Verify the UPS is reporting"
 if sudo upsc cp1500 2>/dev/null | grep -q .; then

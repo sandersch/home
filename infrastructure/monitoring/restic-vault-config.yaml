@@ -775,12 +775,8 @@ data:
     validate_candidate
     baseline="$control/baseline.json"
     [ -f "$baseline" ] || die "vault baseline is absent"
-    [ "$(jq -er '.contract' "$baseline")" = vault-v2 ] \
-      || die "legacy baseline contract evidence is missing; establish it from retained v2 samples"
-    [ "$(jq -er '.contract_sha256' "$baseline")" = "$(sha256sum /contracts/vault-v2.json | awk '{print $1}')" ] \
-      || die "legacy baseline contract hash evidence is inconsistent"
     [ "$(jq -er '.samples | length' "$baseline")" -ge 1 ] \
-      || die "legacy baseline has no retained validated samples"
+      || die "baseline has no retained validated samples"
     current_generation="$(jq -er '.generation' "$baseline")"
     next_generation=$((hold_generation + 1))
     if [ "$current_generation" -eq "$next_generation" ]; then
@@ -791,6 +787,24 @@ data:
       baseline_already_written=0
     else
       die "baseline generation changed after the hold was created"
+    fi
+    baseline_contract="$(jq -er '.contract' "$baseline")"
+    baseline_contract_sha256="$(jq -er '.contract_sha256' "$baseline")"
+    if [ "$baseline_already_written" -eq 0 ] && [ "$hold_reason" = transition ]; then
+      [ "$baseline_contract" != "vault-v${VAULT_CONTRACT_VERSION}" ] \
+        || die "transition hold baseline already matches active contract vault-v${VAULT_CONTRACT_VERSION}"
+      [[ "$baseline_contract" =~ ^vault-v[0-9]+$ ]] \
+        || die "prior baseline contract $baseline_contract is invalid"
+      prior_contract_file="/contracts/${baseline_contract}.json"
+      [ -r "$prior_contract_file" ] \
+        || die "prior baseline contract definition $prior_contract_file is absent"
+      [ "$baseline_contract_sha256" = "$(sha256sum "$prior_contract_file" | awk '{print $1}')" ] \
+        || die "prior baseline contract hash evidence is inconsistent"
+    else
+      [ "$baseline_contract" = "vault-v${VAULT_CONTRACT_VERSION}" ] \
+        || die "baseline contract $baseline_contract does not match active contract vault-v${VAULT_CONTRACT_VERSION}"
+      [ "$baseline_contract_sha256" = "$contract_hash" ] \
+        || die "baseline contract hash evidence is inconsistent"
     fi
     accepted_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
     if ! jq -e --arg snapshot_id "$HOLD_SNAPSHOT" \

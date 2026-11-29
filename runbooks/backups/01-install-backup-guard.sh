@@ -56,8 +56,9 @@ sudo install -D -o root -g root -m 0755 \
 sudo install -D -o root -g root -m 0644 \
   "$BACKUPS_GUARD_UNIT" /etc/systemd/system/backups-mountpoint-guard.service
 sudo systemctl daemon-reload
-sudo systemd-tmpfiles --create \
-  "$REPO_ROOT/host/minis/etc/tmpfiles.d/homelab-backup-metrics.conf"
+install_file "tmpfiles.d/homelab-backup-metrics.conf" \
+  "/etc/tmpfiles.d/homelab-backup-metrics.conf" root:root 644
+sudo systemd-tmpfiles --create /etc/tmpfiles.d/homelab-backup-metrics.conf
 metrics_metadata="$(sudo stat -c '%U:%G:%a' /var/lib/node-exporter/textfile)"
 [ "$metrics_metadata" = root:nogroup:750 ] \
   || die "textfile directory is $metrics_metadata, expected root:nogroup:750"

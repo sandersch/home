@@ -10,6 +10,7 @@ import datetime as dt
 import fcntl
 import hashlib
 import hmac
+import http.client
 import itertools
 import json
 import os
@@ -720,16 +721,30 @@ class Manager:
         emit('validation_success_timestamp_seconds', self.state['validation_success'])
         emit('validation_hold', len(self.state['holds']))
         emit('snapshot_time_invalid', sum(h['reason'] == 'snapshot-time-invalid' for h in self.state['holds'].values()))
+        path = Path('/metrics') / ('restic-workstation-' + self.host + '.prom')
+        previous_timestamps = {}
+        try:
+            existing_metrics = path.read_text()
+        except OSError:
+            existing_metrics = ''
+        for match in re.finditer(
+                r'^homelab_workstation_snapshot_timestamp_seconds\{[^}]*destination="(nas|b2)"[^}]*\}\s+([0-9]+(?:\.[0-9]+)?)$',
+                existing_metrics,
+                re.MULTILINE):
+            value = match.group(2)
+            previous_timestamps[match.group(1)] = int(value) if value.isdigit() else float(value)
         for destination in ('nas', 'b2'):
             # Freshness is trusted accepted snapshot time, never Job completion.
             try:
                 present = self.listing(destination)
             except (ValueError, subprocess.CalledProcessError):
-                present = {}
-            ids = ([sid for sid in self.state['accepted'] if sid in present] if destination == 'nas'
-                   else [sid for sid, target in self.state['copies'].items() if target in present])
-            stamps = [self.state['accepted'][sid]['time'] for sid in ids if sid in self.state['accepted']]
-            emit('snapshot_timestamp_seconds', max(stamps, default=0), destination)
+                snapshot_timestamp = previous_timestamps.get(destination, 0)
+            else:
+                ids = ([sid for sid in self.state['accepted'] if sid in present] if destination == 'nas'
+                       else [sid for sid, target in self.state['copies'].items() if target in present])
+                stamps = [self.state['accepted'][sid]['time'] for sid in ids if sid in self.state['accepted']]
+                snapshot_timestamp = max(stamps, default=0)
+            emit('snapshot_timestamp_seconds', snapshot_timestamp, destination)
             emit('check_success_timestamp_seconds', self.state['check_success'].get(destination, 0), destination)
             ceiling = (161061273600 if self.host == 'ryze' else 107374182400) if destination == 'nas' else (100000000000 if self.host == 'ryze' else 50000000000)
             emit('ceiling_bytes', ceiling, destination)
@@ -743,9 +758,8 @@ class Manager:
                     size = s3_size(self.credentials['b2'])
                 emit('repository_bytes', size, destination)
                 emit('size_collection_success', 1, destination)
-            except (OSError, ValueError, KeyError, subprocess.CalledProcessError, ET.ParseError):
+            except (OSError, http.client.HTTPException, ValueError, KeyError, subprocess.CalledProcessError, ET.ParseError):
                 emit('size_collection_success', 0, destination)
-        path = Path('/metrics') / ('restic-workstation-' + self.host + '.prom')
         temporary = path.with_suffix('.prom.tmp')
         temporary.write_text('\n'.join(rows) + '\n')
         temporary.chmod(0o644)
@@ -815,12 +829,22 @@ def main():
         with phase('maintenance-lock-wait', host=args.host, action=args.action):
             fcntl.flock(lock, fcntl.LOCK_EX)
         manager = Manager(args.host)
+        action_failed = False
         try:
             with phase('maintenance-action', host=args.host, action=args.action):
                 perform_action(manager, args)
+        except BaseException:
+            action_failed = True
+            raise
         finally:
-            with phase('metrics-collection', host=args.host, action=args.action):
-                manager.metrics()
+            try:
+                with phase('metrics-collection', host=args.host, action=args.action):
+                    manager.metrics()
+            except Exception as error:
+                if action_failed:
+                    print(f'metrics: collection failed after action error: {error}', file=sys.stderr)
+                else:
+                    raise
 
 
 def perform_action(manager, args):

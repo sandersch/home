@@ -69,7 +69,7 @@ step "Restore validated pre-upgrade checkpoint"
 sudo install -D -o root -g root -m 0755 \
   "$checkpoint/usr/local/bin/k3s" "$K3S_BINARY"
 sudo cp -a "$checkpoint/etc/systemd/system/k3s.service" "$K3S_UNIT"
-if [ -f "$checkpoint/etc/systemd/system/k3s.service.env" ]; then
+if sudo test -f "$checkpoint/etc/systemd/system/k3s.service.env"; then
   sudo cp -a "$checkpoint/etc/systemd/system/k3s.service.env" "$K3S_ENV"
 else
   sudo rm -f "$K3S_ENV"

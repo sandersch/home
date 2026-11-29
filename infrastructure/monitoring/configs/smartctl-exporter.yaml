@@ -38,16 +38,17 @@ spec:
             - name: http
               containerPort: 9633
               protocol: TCP
+          # Probe the listener via TCP rather than /metrics so a stalled HBA disk
+          # during a SMART refresh cannot CrashLoop the exporter and blind all 17
+          # healthy disks.
           livenessProbe:
-            httpGet:
-              path: /metrics
+            tcpSocket:
               port: http
             periodSeconds: 30
             timeoutSeconds: 5
             failureThreshold: 3
           readinessProbe:
-            httpGet:
-              path: /metrics
+            tcpSocket:
               port: http
             periodSeconds: 10
             timeoutSeconds: 5

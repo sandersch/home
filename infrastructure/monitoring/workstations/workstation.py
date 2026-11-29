@@ -519,7 +519,7 @@ def backup(config, state):
     summary = next(v for v in summaries if v.get('message_type') == 'summary')
     sid = summary['snapshot_id']
     # Restic exit 3 is raised above. Detect files added/removed during the scan too.
-    raw = restic('ls', '--json', sid, env=env)
+    raw = restic('--retry-lock', '15m', 'ls', '--json', sid, env=env)
     with phase('listing-decode'):
         nodes = [json.loads(line) for line in raw.splitlines()]
     with phase('comparisons') as counters:

@@ -10,7 +10,7 @@ require_tools python3 install sftp ssh-keygen ssh-keyscan systemctl timeout
 [ "$(id -u)" -eq 1000 ] || die "run this step as ryze's uid-1000 operator"
 
 step "Verify ryze source data against the released vault floors"
-python3 - "$REPO_ROOT/infrastructure/monitoring/contracts/vault-v2.json" <<'PYTHON'
+python3 - "$REPO_ROOT/infrastructure/monitoring/contracts/vault-v3.json" <<'PYTHON'
 import json
 import os
 from pathlib import Path
@@ -18,10 +18,18 @@ import sys
 
 contract = json.loads(Path(sys.argv[1]).read_text())
 home = Path.home()
+ryze_sources = {
+    '/data/vault/credentials/strongbox/ccs.kdbx': home / 'Dropbox/ccs.kdbx',
+    '/data/vault/documents/ryze': home / 'Documents',
+}
 def fail_walk(error):
     raise error
+checked = set()
 for required in contract['required_content']:
-    source = home / ('Dropbox/ccs.kdbx' if required['kind'] == 'kdbx' else 'Documents')
+    source = ryze_sources.get(required['path'])
+    if source is None:
+        continue
+    checked.add(required['path'])
     if source.is_symlink() or not source.exists():
         sys.exit(f'{source} must be a local non-symlink source')
     if required['kind'] == 'kdbx':
@@ -44,6 +52,8 @@ for required in contract['required_content']:
     print(f'{source}: {files} regular files, {size} bytes')
     if files < required['minimum_files'] or size < required['minimum_bytes']:
         sys.exit(f'{source} is below the released contract floor; inspect before enrollment')
+if checked != set(ryze_sources):
+    sys.exit(f'released contract is missing expected ryze paths: {sorted(set(ryze_sources) - checked)}')
 PYTHON
 
 client_root="$REPO_ROOT/host/ryze"
