@@ -133,10 +133,11 @@ their `HelmRelease`, and the always-on CI checks job runs
 `assert_phase5_observability_invariants` to fail any PR where they drift apart.
 
 Renovate auto-merges only updates to the `renovate` npm package that pins the CI config
-validator. That tool never reaches the cluster, and Renovate merges those PRs itself
-(`platformAutomerge: false`) only after every check on the PR passes, since `main` has no
-required status checks. Major validator updates still need Dependency Dashboard approval
-before Renovate creates the PR. Every other update is attended. Renovate allows at most
+validator. That tool never reaches the cluster, and Renovate enables GitHub auto-merge
+(`platformAutomerge: true`) so the PR merges once the required `image-policy / validate`
+check on `main` (plus `renovate-config / validate`) passes. Major validator updates still
+need Dependency Dashboard approval before Renovate creates the PR. Every other update is
+attended. Renovate allows at most
 five concurrent PRs and creates at most
 five PRs per hour (overriding Renovate's default of two). It extends the built-in
 `schedule:weekends` preset, so routine branch and PR work runs any time on Saturday or
@@ -259,13 +260,14 @@ Rollback by reverting the Git commit and reconciling. If an application migrated
 incompatibly, stop it and restore the pre-update snapshot or application-aware backup
 instead of starting the older binary against newer data.
 
-## Remaining rollout and acceptance work
+## Rollout and enforcement status
 
-- Merge the guardrail and require `image-policy / validate` on `main`.
-- Install Renovate for `sandersch/home` only, merge onboarding, and inspect its dry-run
-  dependency report and grouping.
-- Exercise one low-risk Seerr update: attended merge, Flux validation, Git revert and
-  rollback validation, reapply, then observe for 24 hours.
+- `image-policy / validate` is required on `main` via the `protect-main` repository
+  ruleset (PR required with 0 approvals, Repository Admin emergency bypass; the separate
+  `block-destructive-updates` ruleset blocks deletion and force-push with no bypass).
+- Hosted Renovate is installed on `sandersch/home` with Dependency Dashboard gating for
+  majors, download-stack grouping, `github-actions` SHA management, and GitHub auto-merge
+  enabled for `renovate` config-validator updates.
 
 ### k3s-specific update gate
 

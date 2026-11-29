@@ -200,9 +200,10 @@ jobs:
           sudo timeout 60 podman run --rm --user=mysql --entrypoint=sh "$image" -c "sh -c '$probe'; true" || true
           sudo dmesg | grep -i 'apparmor="DENIED"' | tail -20 || true
 
-  # Preserve the required check name. A failed/cancelled prerequisite must not
-  # turn into a skipped (and therefore mergeable) required check.
+  # Preserve the unambiguous required check name. A failed/cancelled prerequisite
+  # must not turn into a skipped (and therefore mergeable) required check.
   validate:
+    name: image-policy / validate
     if: always()
     needs: [checks, alerts, repositories]
     runs-on: ubuntu-latest
