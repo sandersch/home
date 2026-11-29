@@ -5,13 +5,14 @@ metadata:
   namespace: flux-system
 spec:
   dependsOn:
-    - name: apps
     - name: monitoring-base
+    - name: monitoring-controllers
   decryption:
     provider: sops
     secretRef:
       name: sops-age
   interval: 10m
+  retryInterval: 2m
   path: ./infrastructure/monitoring
   prune: true
   sourceRef:

@@ -28,7 +28,7 @@ jobs:
       integration: ${{ steps.scope.outputs.integration }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 0
 
@@ -39,9 +39,11 @@ jobs:
           echo "$RUNNER_TEMP/backup-tools/bin" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/backup-tools/bin/yq" --version
 
-      - name: Validate immutable image inventory
+      - name: Validate immutable image inventory and SOPS secrets
         run: |
           python3 runbooks/version-management/test-ci-integration-scope.py
+          python3 runbooks/version-management/test-sops-secrets.py
+          python3 runbooks/version-management/check-sops-secrets.py
           runbooks/version-management/test-image-policy.sh
           runbooks/version-management/test-restic-release.sh
           runbooks/version-management/image_policy.py check
@@ -56,9 +58,12 @@ jobs:
 
       - name: Check changed shell scripts
         env:
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha || inputs.base_sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha || inputs.base_sha || github.event.before }}
         run: |
-          base="${PR_BASE_SHA:-HEAD^}"
+          base="$PR_BASE_SHA"
+          if [[ -z "$base" || "$base" == 0000000000000000000000000000000000000000 ]]; then
+            base="HEAD^"
+          fi
           git diff --name-only --diff-filter=ACMRT -z "$base" -- '*.sh' > "$RUNNER_TEMP/changed-shell-scripts"
           mapfile -d '' -t scripts < "$RUNNER_TEMP/changed-shell-scripts"
           if ((${#scripts[@]})); then
@@ -66,12 +71,22 @@ jobs:
             shellcheck --severity=warning "${scripts[@]}"
           fi
 
-      - name: Render application manifests
-        uses: imranismail/setup-kustomize@v2
-      - run: kustomize build apps >/dev/null
-      - run: kustomize build infrastructure/monitoring >/dev/null
-      - run: kustomize build infrastructure/monitoring/workstations >/dev/null
-      - run: kustomize build infrastructure/monitoring/offline >/dev/null
+      - name: Render Flux and application manifests
+        uses: imranismail/setup-kustomize@2ba527d4d055ab63514ba50a99456fc35684947f # v2
+      - run: |
+          for target in \
+            clusters/minis \
+            infrastructure/controllers \
+            infrastructure/configs \
+            apps \
+            infrastructure/monitoring/base \
+            infrastructure/monitoring/controllers \
+            infrastructure/monitoring/configs \
+            infrastructure/monitoring \
+            infrastructure/monitoring/workstations \
+            infrastructure/monitoring/offline; do
+            kustomize build "$target" >/dev/null
+          done
 
       # Renovate updates the annotated chart checks with their HelmReleases; this
       # fails any PR that moves one without the other.
@@ -90,7 +105,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Install alert test tooling
         run: |
@@ -98,13 +113,14 @@ jobs:
           "$RUNNER_TEMP/alert-tools/bin/pip" install --quiet 'yq==3.4.3'
           echo "$RUNNER_TEMP/alert-tools/bin" >> "$GITHUB_PATH"
 
-      - name: Test vault prune alerts
+      - name: Validate and test Prometheus alert rules
         env:
           PROMTOOL: >-
             docker run --rm --network none -v /tmp:/tmp:ro
             --tmpfs /work -e TMPDIR=/work --entrypoint /bin/promtool
             quay.io/prometheus/prometheus:v3.13.1-distroless@sha256:214f8427c8fba80c327bb94a75feb802ae12f2d6ca30812aa6e7d22f09bbea80
         run: |
+          python3 runbooks/phase5/check-all-alert-rules.py
           python3 runbooks/backups/test-prune-alerts.py
           python3 runbooks/backups/test-restore-drill-alerts.py
           python3 runbooks/backups/test-workstation-alerts.py
@@ -127,7 +143,7 @@ jobs:
       PR_BASE_SHA: ${{ github.event.pull_request.base.sha || inputs.base_sha }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 0
 

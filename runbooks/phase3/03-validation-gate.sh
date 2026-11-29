@@ -51,7 +51,8 @@ assert_direct_mount_layout /mnt/media /dev/mapper/hoardvg-medialv \
   0a94d86c-76a0-44b5-bc52-930d97ab155f
 # renovate: datasource=docker depName=busybox
 kubectl run phase3-media-test --restart=Never --rm -i --image=busybox:1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4 \
-  --overrides='{"spec":{"volumes":[{"name":"media","hostPath":{"path":"/mnt/media","type":"Directory"}}],"containers":[{"name":"phase3-media-test","image":"busybox:1.36","command":["sh","-c","df -T -P /media | tail -n 1 | grep -Eq \"^/dev/mapper/hoardvg-medialv[[:space:]]+ext4[[:space:]]\" && ls -la /media >/dev/null"],"volumeMounts":[{"name":"media","mountPath":"/media"}]}]}}'
+  --override-type=strategic \
+  --overrides='{"spec":{"volumes":[{"name":"media","hostPath":{"path":"/mnt/media","type":"Directory"}}],"containers":[{"name":"phase3-media-test","command":["sh","-c","df -T -P /media | tail -n 1 | grep -Eq \"^/dev/mapper/hoardvg-medialv[[:space:]]+ext4[[:space:]]\" && ls -la /media >/dev/null"],"volumeMounts":[{"name":"media","mountPath":"/media"}]}]}}'
 ok "direct-attached /mnt/media is readable from a test pod"
 
 step "Device passthrough visibility"
@@ -60,10 +61,12 @@ kubectl get node minis -o go-template='{{ index .status.allocatable "gpu.intel.c
 ok "Intel GPU plugin advertises gpu.intel.com/i915=2 on node minis"
 # renovate: datasource=docker depName=busybox
 kubectl run phase3-dri-test --restart=Never --rm -i --image=busybox:1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4 \
-  --overrides='{"spec":{"containers":[{"name":"phase3-dri-test","image":"busybox:1.36","command":["sh","-c","test -e /dev/dri/renderD128"],"securityContext":{"privileged":true},"volumeMounts":[{"name":"dri","mountPath":"/dev/dri"}]}],"volumes":[{"name":"dri","hostPath":{"path":"/dev/dri","type":"Directory"}}]}}'
+  --override-type=strategic \
+  --overrides='{"spec":{"containers":[{"name":"phase3-dri-test","command":["sh","-c","test -e /dev/dri/renderD128"],"securityContext":{"privileged":true},"volumeMounts":[{"name":"dri","mountPath":"/dev/dri"}]}],"volumes":[{"name":"dri","hostPath":{"path":"/dev/dri","type":"Directory"}}]}}'
 # renovate: datasource=docker depName=busybox
 kubectl run phase3-coral-test --restart=Never --rm -i --image=busybox:1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4 \
-  --overrides='{"spec":{"containers":[{"name":"phase3-coral-test","image":"busybox:1.36","command":["sh","-c","ls /dev/bus/usb/*/* >/dev/null"],"securityContext":{"privileged":true},"volumeMounts":[{"name":"usb","mountPath":"/dev/bus/usb"}]}],"volumes":[{"name":"usb","hostPath":{"path":"/dev/bus/usb","type":"Directory"}}]}}'
+  --override-type=strategic \
+  --overrides='{"spec":{"containers":[{"name":"phase3-coral-test","command":["sh","-c","ls /dev/bus/usb/*/* >/dev/null"],"securityContext":{"privileged":true},"volumeMounts":[{"name":"usb","mountPath":"/dev/bus/usb"}]}],"volumes":[{"name":"usb","hostPath":{"path":"/dev/bus/usb","type":"Directory"}}]}}'
 ok "Quick Sync and USB device paths are visible in privileged test pods"
 
 step "Host services"

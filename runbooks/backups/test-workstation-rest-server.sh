@@ -12,13 +12,13 @@ cleanup() {
 trap cleanup EXIT
 mkdir "$fixture/repository" "$fixture/source"
 # renovate: datasource=docker depName=restic/rest-server
-image=restic/rest-server:0.15.0@sha256:cc52902e6d55bbb01eeb8f56b5e7f6993c474db825187c85c4e44b6a00ad4beb
+REST_SERVER_IMAGE=restic/rest-server:0.15.0@sha256:cc52902e6d55bbb01eeb8f56b5e7f6993c474db825187c85c4e44b6a00ad4beb
 printf 'fixture-http-password\n' | docker run --rm -i --entrypoint /usr/bin/htpasswd \
-  "$image" -niB ryze >"$fixture/htpasswd"
+  "$REST_SERVER_IMAGE" -niB ryze >"$fixture/htpasswd"
 docker run -d --name "$container" --user "$(id -u):$(id -g)" \
   -p 127.0.0.1::8000 -v "$fixture/repository:/repository" \
   -v "$fixture/htpasswd:/authentication/htpasswd:ro" \
-  --entrypoint /usr/bin/rest-server "$image" --path /repository \
+  --entrypoint /usr/bin/rest-server "$REST_SERVER_IMAGE" --path /repository \
   --listen :8000 --htpasswd-file /authentication/htpasswd --append-only \
   --max-size 8388608 >/dev/null
 port="$(docker port "$container" 8000/tcp | cut -d: -f2)"

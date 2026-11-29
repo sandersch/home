@@ -11,6 +11,7 @@ spec:
     secretRef:
       name: sops-age
   interval: 10m
+  retryInterval: 2m
   path: ./infrastructure/monitoring/base
   prune: true
   sourceRef:

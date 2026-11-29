@@ -41,6 +41,7 @@ host_scripts=(
   host/minis/usr/local/sbin/vault-ingest-promote
   host/minis/usr/local/sbin/vault-mountpoint-guard
   host/minis/usr/local/sbin/vault-unlock
+  host/m5c/usr/local/bin/vault-ingest
   host/ryze/usr/local/bin/vault-ingest
 )
 for relative in "${host_scripts[@]}"; do

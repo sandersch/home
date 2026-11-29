@@ -7,6 +7,7 @@ spec:
   dependsOn:
     - name: monitoring-base
   interval: 10m
+  retryInterval: 2m
   path: ./infrastructure/monitoring/controllers
   prune: true
   sourceRef:

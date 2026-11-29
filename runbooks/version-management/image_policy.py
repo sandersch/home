@@ -141,7 +141,7 @@ def scan_file(
     is_containerfile = path.name in {"Containerfile", "Dockerfile"} or path.name.endswith(
         (".Containerfile", ".Dockerfile")
     )
-    is_shell = lines[:1] and "sh" in lines[0]
+    is_shell = path.suffix == ".sh" or bool(lines[:1] and "sh" in lines[0])
 
     for index, line in enumerate(lines):
         line_number = index + 1
@@ -218,6 +218,20 @@ def scan_file(
                     f"{relative}:{line_number}: kubectl image requires an adjacent "
                     f"'# renovate: datasource=docker depName={parsed[0]}' annotation"
                 )
+
+        if is_shell:
+            for json_image in re.finditer(r'"image"\s*:\s*"(?P<ref>[^"]+)"', line):
+                raw = json_image.group("ref")
+                add_reference(references, relative, line_number, "shell-json-override", raw)
+                parsed = parse_reference(raw)
+                annotation = annotation_name(lines, index)
+                if parsed and annotation != parsed[0]:
+                    errors.append(
+                        f"{relative}:{line_number}: JSON override image requires an adjacent "
+                        f"'# renovate: datasource=docker depName={parsed[0]}' annotation"
+                    )
+
+        if kubectl_match:
             continue
 
         assertion = re.search(r"\.image\s*==\s*[\"'](?P<ref>[^\"']+)[\"']", line)

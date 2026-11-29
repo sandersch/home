@@ -13,7 +13,7 @@ def integration_required(paths):
     if not paths:
         return True
     for path in paths:
-        if path in ('AGENTS.md', 'README.md', 'renovate.json5'):
+        if path in ('AGENTS.md', 'README.md', 'renovate.json5', '.github/workflows/renovate-config.yaml'):
             continue
         if path.startswith('docs/') and path.endswith('.md'):
             continue

@@ -11,6 +11,8 @@ spec:
     secretRef:
       name: sops-age
   interval: 10m
+  retryInterval: 2m
+  timeout: 35m
   path: ./apps
   prune: true
   sourceRef:
