@@ -7,6 +7,7 @@ resources:
 - smartctl-exporter.yaml
 - zigbee2mqtt-mqtt-health.yaml
 - alert-rules.yaml
+- workstation-alerts.yaml
 - flux-podmonitor.yaml
 - deadmanssnitch
 - pushover

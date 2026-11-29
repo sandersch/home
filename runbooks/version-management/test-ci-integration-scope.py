@@ -31,7 +31,7 @@ class ScopeTests(unittest.TestCase):
             'host/workstations/workstation.py',
             'host/m5c/etc/workstation-backup/excludes',
             'infrastructure/monitoring/configs/alert-rules.yaml',
-            'infrastructure/monitoring/workstations/alerts.yaml',
+            'infrastructure/monitoring/configs/workstation-alerts.yaml',
             'infrastructure/monitoring/offline/alerts.yaml',
             'apps/media/romm/deployment.yaml',
             'containers/restic-backup/Containerfile', 'new-dependency.py',

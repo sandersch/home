@@ -8,7 +8,7 @@ import tempfile
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
-groups = yaml.safe_load((ROOT / 'infrastructure/monitoring/workstations/alerts.yaml').read_text())['spec']['groups']
+groups = yaml.safe_load((ROOT / 'infrastructure/monitoring/configs/workstation-alerts.yaml').read_text())['spec']['groups']
 rules = {(r['alert'], r['labels']['host']): r for g in groups for r in g['rules']}
 alertnames = sorted({alert for alert, _ in rules})
 # Enrollment 46 days before the test epoch is beyond every staleness window.

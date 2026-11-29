@@ -77,7 +77,7 @@ jobs:
             else
               status=$?
             fi
-            if grep -Eiq 'no such manifest|manifest unknown|not found' <<<"$err"; then
+            if grep -Eiq 'no such manifest|manifest unknown' <<<"$err"; then
               return 1
             fi
             echo "Unexpected error inspecting $ref (exit $status): $err" >&2
@@ -178,7 +178,7 @@ jobs:
             else
               status=$?
             fi
-            if grep -Eiq 'no such manifest|manifest unknown|not found' <<<"$err"; then
+            if grep -Eiq 'no such manifest|manifest unknown' <<<"$err"; then
               return 1
             fi
             echo "Unexpected error inspecting $ref (exit $status): $err" >&2

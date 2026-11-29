@@ -683,19 +683,18 @@ install those CRDs:
   `dependsOn: monitoring-base`; installs the Prometheus Operator CRDs and stack
 - `monitoring-configs` → `./infrastructure/monitoring/configs`,
   `dependsOn: monitoring-controllers`; applies blackbox, probes, rules, and routing
-- `monitoring` → `./infrastructure/monitoring`, `dependsOn: apps` and
-  `monitoring-base`; this legacy-named slice owns the validated backup resources
+- `monitoring` → `./infrastructure/monitoring`, `dependsOn: monitoring-base`;
+  this legacy-named slice owns the validated backup resources
 
-The resulting graph keeps metrics and alerting independent of application readiness,
-while backups cannot be blocked by a monitoring-controller failure:
+The resulting graph keeps metrics, alerting, and backups independent of application
+readiness, while backups cannot be blocked by a monitoring-controller failure:
 
 ```mermaid
 flowchart LR
     IC[infra-controllers] --> CFG[infra-configs]
     CFG --> APPS[apps]
     CFG --> BASE[monitoring-base]
-    APPS --> BACKUPS["monitoring (backups)"]
-    BASE --> BACKUPS
+    BASE --> BACKUPS["monitoring (backups)"]
     BASE --> MC[monitoring-controllers]
     MC --> MCFG[monitoring-configs]
 ```

@@ -6,7 +6,6 @@ metadata:
 spec:
   dependsOn:
     - name: monitoring-base
-    - name: monitoring-controllers
   decryption:
     provider: sops
     secretRef:

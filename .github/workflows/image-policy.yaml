@@ -61,7 +61,8 @@ jobs:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha || inputs.base_sha || github.event.before }}
         run: |
           base="$PR_BASE_SHA"
-          if [[ -z "$base" || "$base" == 0000000000000000000000000000000000000000 ]]; then
+          if [[ -z "$base" || "$base" == 0000000000000000000000000000000000000000 ]] || \
+             ! git cat-file -e "$base^{commit}" 2>/dev/null; then
             base="HEAD^"
           fi
           git diff --name-only --diff-filter=ACMRT -z "$base" -- '*.sh' > "$RUNNER_TEMP/changed-shell-scripts"

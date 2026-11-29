@@ -10,7 +10,6 @@ resources:
 - m5c-server.yaml
 - ryze-jobs.yaml
 - m5c-jobs.yaml
-- alerts.yaml
 configMapGenerator:
 - name: restic-workstation-scripts
   namespace: monitoring

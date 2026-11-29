@@ -227,8 +227,9 @@ def scan_file(
                 annotation = annotation_name(lines, index)
                 if parsed and annotation != parsed[0]:
                     errors.append(
-                        f"{relative}:{line_number}: JSON override image requires an adjacent "
-                        f"'# renovate: datasource=docker depName={parsed[0]}' annotation"
+                        f"{relative}:{line_number}: JSON override image must be omitted "
+                        f"(use --override-type=strategic to inherit --image) or moved to a "
+                        f"standalone line with an adjacent '# renovate: datasource=docker depName={parsed[0]}' annotation"
                     )
 
         if kubectl_match:
