@@ -7,6 +7,9 @@ metadata:
     app.kubernetes.io/name: romm
 spec:
   replicas: 1
+  # Cover data-permissions init plus the 20m startupProbe budget so Flux does
+  # not fail at Kubernetes's 600s default during long migrations.
+  progressDeadlineSeconds: 1500
   strategy:
     type: Recreate
   selector:

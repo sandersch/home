@@ -7,6 +7,9 @@ metadata:
     app.kubernetes.io/name: download-stack
 spec:
   replicas: 1
+  # Cover the 3m Gluetun sidecar plus 10m app startupProbe budgets so Flux does
+  # not fail at Kubernetes's 600s default.
+  progressDeadlineSeconds: 900
   strategy:
     type: Recreate
   selector:

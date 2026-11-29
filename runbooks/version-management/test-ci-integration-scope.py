@@ -16,6 +16,7 @@ class ScopeTests(unittest.TestCase):
     def test_unrelated_changes_keep_only_fast_checks(self):
         self.assertFalse(scope.integration_required([
             'docs/backups.md', 'AGENTS.md', 'README.md', 'renovate.json5',
+            '.github/workflows/renovate-config.yaml',
             'apps/media/plex/deployment.yaml', 'apps/home-assistant/deployment.yaml']))
 
     def test_dependencies_and_unknown_paths_require_integrations(self):
@@ -30,7 +31,7 @@ class ScopeTests(unittest.TestCase):
             'host/workstations/workstation.py',
             'host/m5c/etc/workstation-backup/excludes',
             'infrastructure/monitoring/configs/alert-rules.yaml',
-            'infrastructure/monitoring/workstations/alerts.yaml',
+            'infrastructure/monitoring/configs/workstation-alerts.yaml',
             'infrastructure/monitoring/offline/alerts.yaml',
             'apps/media/romm/deployment.yaml',
             'containers/restic-backup/Containerfile', 'new-dependency.py',

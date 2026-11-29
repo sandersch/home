@@ -7,6 +7,9 @@ metadata:
     app.kubernetes.io/name: plex
 spec:
   replicas: 1
+  # Cover the 30m startupProbe budget plus Recreate/image-pull headroom so Flux
+  # does not fail at Kubernetes's 600s default before Kustomization timeout: 35m.
+  progressDeadlineSeconds: 2100
   strategy:
     type: Recreate
   selector:
