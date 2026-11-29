@@ -299,6 +299,9 @@ update_hold_metric() { :; }
     # 4) Reject shrink hold with mismatched contract hash.
     res = run_accept('shrink', dict(generation=2, contract='vault-v3', contract_sha256='0' * 64, samples=[dict(snapshot_id='x', files=20000, bytes=30000000000)]))
     assert res.returncode != 0
+    # 5) Legacy baseline missing contract evidence fails with an explicit message (not silent set -e exit).
+    res = run_accept('transition', dict(generation=1, samples=[dict(snapshot_id='x', files=20000, bytes=30000000000)]), hold_gen=1)
+    assert res.returncode != 0 and 'baseline contract evidence is missing' in res.stderr, res.stderr
     print('PASS: vault-v3 shrink acceptance, transition acceptance, and retry succeed while hash drift fails closed')
 
     # Appstate backup uses --retry-lock and keeps offline-retention.lock across restic prune.

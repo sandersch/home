@@ -1415,7 +1415,24 @@ class ScopeTests(unittest.TestCase):
             self.assertIn('homelab_workstation_snapshot_timestamp_seconds{dataset="workstations",host="ryze",destination="b2"} 1700000200', emitted)
             self.assertIn('homelab_workstation_size_collection_success{dataset="workstations",host="ryze",destination="b2"} 0', emitted)
 
+            # Integrity errors (ValueError) must not mask freshness with a stale cached timestamp.
+            def malformed_b2_listing(destination):
+                if destination == 'b2':
+                    raise ValueError('snapshot listing contains a non-exact ID')
+                return {'a' * 64: {'id': 'a' * 64}}
+
+            manager.listing = malformed_b2_listing
+            with patch.object(server, 'Path', lambda p: metrics_dir if p == '/metrics' else Path(p)), \
+                 patch.object(server, 's3_size', return_value=0):
+                manager.metrics()
+            emitted = prom.read_text()
+            self.assertIn('homelab_workstation_snapshot_timestamp_seconds{dataset="workstations",host="ryze",destination="b2"} 0', emitted)
+
             # A successful empty listing still reports 0 (genuine absence).
+            prom.write_text(
+                'homelab_workstation_snapshot_timestamp_seconds{dataset="workstations",host="ryze",destination="nas"} 1700000100\n'
+                'homelab_workstation_snapshot_timestamp_seconds{dataset="workstations",host="ryze",destination="b2"} 1700000200\n'
+            )
             manager.listing = lambda destination: {}
             with patch.object(server, 'Path', lambda p: metrics_dir if p == '/metrics' else Path(p)), \
                  patch.object(server, 's3_size', return_value=0):

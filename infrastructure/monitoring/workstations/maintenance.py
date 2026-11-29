@@ -737,8 +737,10 @@ class Manager:
             # Freshness is trusted accepted snapshot time, never Job completion.
             try:
                 present = self.listing(destination)
-            except (ValueError, subprocess.CalledProcessError):
+            except subprocess.CalledProcessError:
                 snapshot_timestamp = previous_timestamps.get(destination, 0)
+            except ValueError:
+                snapshot_timestamp = 0
             else:
                 ids = ([sid for sid in self.state['accepted'] if sid in present] if destination == 'nas'
                        else [sid for sid, target in self.state['copies'].items() if target in present])

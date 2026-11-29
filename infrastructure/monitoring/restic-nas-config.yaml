@@ -378,8 +378,6 @@ data:
       restic prune
       if [ "$target_tag" = nas ]; then
         flock -u 9
-      fi
-      if [ "$target_tag" = nas ]; then
         local tmp_metric
         tmp_metric="$(mktemp "$retention_metric.tmp.XXXXXX")"
         printf 'homelab_restic_appstate_retention_last_success_timestamp_seconds{destination="nas"} %s\nhomelab_restic_appstate_retention_skipped_timestamp_seconds{destination="nas"} 0\n' \
