@@ -13,6 +13,7 @@ permissions:
 jobs:
   # Human changes stay attended: build without publishing, then dispatch by hand.
   validate:
+    name: restic-backup-image / validate
     if: github.event_name == 'workflow_dispatch' || github.event.pull_request.user.login != 'renovate[bot]'
     runs-on: ubuntu-latest
     steps:

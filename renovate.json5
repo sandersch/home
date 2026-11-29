@@ -175,7 +175,7 @@
       enabled: false,
     },
     {
-      description: 'The Renovate config validator runs only in CI and never reaches the cluster, so its updates merge automatically once every check passes. Renovate merges itself (not GitHub auto-merge) because main has no required status checks',
+      description: 'The Renovate config validator runs only in CI and never reaches the cluster, so its updates use GitHub auto-merge once required main checks pass',
       matchManagers: [
         'custom.regex',
       ],
@@ -187,7 +187,7 @@
       ],
       automerge: true,
       automergeType: 'pr',
-      platformAutomerge: false,
+      platformAutomerge: true,
     },
     {
       description: 'Every dependency merge is a production change through Flux',
