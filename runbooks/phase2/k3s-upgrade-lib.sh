@@ -150,7 +150,7 @@ validate_checkpoint_path() {
   resolved="$(sudo realpath -e "$candidate")" || die "checkpoint does not exist: $candidate"
   [ "$(dirname "$resolved")" = "$resolved_root" ] \
     || die "checkpoint must be a direct child of $resolved_root"
-  [ -d "$resolved" ] || die "checkpoint is not a directory: $resolved"
+  sudo test -d "$resolved" || die "checkpoint is not a directory: $resolved"
   printf '%s\n' "$resolved"
 }
 
@@ -171,7 +171,7 @@ validate_upgrade_checkpoint() {
   expected_owner="$(sudo stat -c '%u:%g:%a' "$checkpoint")"
   [ "$expected_owner" = "$expected_uid:$expected_uid:700" ] \
     || die "checkpoint must be owned by root:root with mode 0700 (found $expected_owner)"
-  (cd "$checkpoint" && sudo sha256sum --check --strict SHA256SUMS >/dev/null) \
+  sudo sh -c 'cd "$1" && sha256sum --check --strict SHA256SUMS >/dev/null' _ "$checkpoint" \
     || die "checkpoint checksum validation failed"
   validate_k3s_database "$checkpoint/var/lib/rancher/k3s/server/db/state.db"
   source_version="$(checkpoint_metadata_value "$checkpoint" source_version)"

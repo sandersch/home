@@ -108,5 +108,11 @@ grep -Fq 'failed-post-upgrade-' "$rollback_script" \
   || fail "rollback does not preserve failed post-upgrade state"
 grep -Fq 'validate_upgrade_checkpoint "$checkpoint"' "$rollback_script" \
   || fail "rollback does not validate its checkpoint"
+grep -Fq 'sudo test -d "$resolved"' "$script_dir/k3s-upgrade-lib.sh" \
+  || fail "checkpoint path check does not use sudo on root-only 0700 checkpoint"
+grep -Fq "sudo sh -c 'cd \"\$1\" && sha256sum --check --strict SHA256SUMS >/dev/null' _ \"\$checkpoint\"" "$script_dir/k3s-upgrade-lib.sh" \
+  || fail "checkpoint checksum validation does not chdir inside sudo"
+grep -Fq 'if sudo test -f "$checkpoint/etc/systemd/system/k3s.service.env"; then' "$rollback_script" \
+  || fail "rollback checks k3s.service.env without sudo"
 
 ok "k3s upgrade and rollback safety tests passed"

@@ -225,13 +225,14 @@ copied generic pins and excludes every lineage still present on NAS after NAS re
 regardless of tag differences.
 
 The inline NAS `appstate` backup writes its new snapshot before acquiring the shared lock.
-The lock covers pin reconciliation and `forget`; `restic prune` runs after the lock is
-released. `forget` preserves `offline-checkpoint` snapshots, and after a successful new
-backup it removes that tag only for appstate lineages whose every recorded operation has
-durable completion, clean-unmount, and matching SSD-copy evidence. If an offline operation
-holds the lock, the backup remains successful, retention is skipped, and a textfile metric
-records the skip for monitoring; the next scheduled run retries retention. Unknown or
-unfinished operations keep the pin in place.
+The lock covers pin reconciliation, `forget`, and `restic prune` (like vault NAS retention,
+holding the lock through `prune` prevents an attended offline-SSD operation from colliding
+with `prune`'s exclusive Restic repository lock). `forget` preserves `offline-checkpoint`
+snapshots, and after a successful new backup it removes that tag only for appstate lineages
+whose every recorded operation has durable completion, clean-unmount, and matching SSD-copy
+evidence. If an offline operation holds the lock, the backup remains successful, retention
+is skipped, and a textfile metric records the skip for monitoring; the next scheduled run
+retries retention. Unknown or unfinished operations keep the pin in place.
 
 The `appstate` rows are not a proposal — they record what
 `restic-nas-config.yaml` and `restic-b2-cronjob.yaml` already set, so the table describes

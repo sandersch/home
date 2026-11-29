@@ -247,4 +247,73 @@ sudo() {
     assert staged.read_bytes() == live.read_bytes()
     print('PASS: vault host config reruns preserve the contract gate')
 
+    # Vault hold acceptance must work for active vault-v3 shrink holds, prior-contract
+    # transitions (including crash-safe retries), and reject inconsistent contract hashes.
+    accept_block = resolver[resolver.index('\nvalidate_candidate\n'):]
+    accept_block = accept_block.replace('/contracts/', str(contracts) + '/')
+    accept_script = root / 'accept.sh'
+    accept_script.write_text('''set -Eeuo pipefail
+control="$FIXTURE/accept-control"
+state="$control/state.json"
+hold="$control/hold.json"
+VAULT_CONTRACT_VERSION=3
+HOLD_ACTION=accept
+HOLD_SNAPSHOT=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+HOLD_OPERATOR=test
+HOLD_REASON="reviewed shrink"
+lineage="$HOLD_SNAPSHOT"
+candidate_manifest='{"total_files":13000,"total_bytes":21000000000}'
+die() { echo "$*" >&2; exit 1; }
+log() { echo "$*"; }
+validate_candidate() { :; }
+update_state() { jq --arg stage "$1" '.stage=$stage' "$state" >"$state.tmp"; mv "$state.tmp" "$state"; }
+update_hold_metric() { :; }
+''' + accept_block)
+    v2_hash = hashlib.sha256((contracts / 'vault-v2.json').read_bytes()).hexdigest()
+    v3_hash = hashlib.sha256((contracts / 'vault-v3.json').read_bytes()).hexdigest()
+    ac = fixture / 'accept-control'
+    ac.mkdir()
+    def run_accept(hold_reason, baseline_obj, hold_gen=2):
+        (ac / 'baseline.json').write_text(json.dumps(baseline_obj))
+        (ac / 'state.json').write_text('{"stage":"started"}')
+        (ac / 'hold.json').write_text('{}')
+        (ac / 'validated.jsonl').write_text('')
+        return subprocess.run(
+            ['bash', str(accept_script)],
+            env=dict(env, hold_reason=hold_reason, hold_generation=str(hold_gen), contract_hash=v3_hash),
+            capture_output=True, text=True,
+        )
+    # 1) Active vault-v3 shrink hold acceptance.
+    res = run_accept('shrink', dict(generation=2, contract='vault-v3', contract_sha256=v3_hash, samples=[dict(snapshot_id='x', files=20000, bytes=30000000000)]))
+    assert res.returncode == 0, res.stderr
+    new_baseline = json.loads((ac / 'baseline.json').read_text())
+    assert new_baseline['generation'] == 3 and new_baseline['contract'] == 'vault-v3' and new_baseline['contract_sha256'] == v3_hash
+    # 2) vault-v2 -> vault-v3 transition acceptance.
+    res = run_accept('transition', dict(generation=1, contract='vault-v2', contract_sha256=v2_hash, samples=[dict(snapshot_id='x', files=20000, bytes=30000000000)]), hold_gen=1)
+    assert res.returncode == 0, res.stderr
+    transitioned = json.loads((ac / 'baseline.json').read_text())
+    assert transitioned['generation'] == 2 and transitioned['contract'] == 'vault-v3'
+    # 3) Interrupted transition retry after baseline.json already advanced to generation 2 / vault-v3.
+    res = run_accept('transition', transitioned, hold_gen=1)
+    assert res.returncode == 0, res.stderr
+    # 4) Reject shrink hold with mismatched contract hash.
+    res = run_accept('shrink', dict(generation=2, contract='vault-v3', contract_sha256='0' * 64, samples=[dict(snapshot_id='x', files=20000, bytes=30000000000)]))
+    assert res.returncode != 0
+    # 5) Legacy baseline missing contract evidence fails with an explicit message (not silent set -e exit).
+    res = run_accept('transition', dict(generation=1, samples=[dict(snapshot_id='x', files=20000, bytes=30000000000)]), hold_gen=1)
+    assert res.returncode != 0 and 'baseline contract evidence is missing' in res.stderr, res.stderr
+    print('PASS: vault-v3 shrink acceptance, transition acceptance, and retry succeed while hash drift fails closed')
+
+    # Appstate backup uses --retry-lock and keeps offline-retention.lock across restic prune.
+    nas_cfg = yaml.safe_load((repo / 'infrastructure/monitoring/restic-nas-config.yaml').read_text())['data']
+    assert 'RESTIC_LOCK_RETRY' in nas_cfg
+    backup_sh = nas_cfg['backup.sh']
+    assert 'command restic --retry-lock' in backup_sh
+    assert backup_sh.index('restic prune') < backup_sh.index('flock -u 9')
+    vault_prune_sh = yaml.safe_load((repo / 'infrastructure/monitoring/restic-vault-prune-config.yaml').read_text())['data']['prune-vault.sh']
+    assert vault_prune_sh.index('restic -r "$source_repo" prune') < vault_prune_sh.index('flock -u 9')
+    photo_validate = (repo / 'runbooks/backups/12-validate-vault-photos.sh').read_text()
+    assert 'select(.name == "vault")).readOnly = false' in photo_validate
+    print('PASS: restic lock retry, offline flock ordering, and photo restore mount invariants hold')
+
 PY

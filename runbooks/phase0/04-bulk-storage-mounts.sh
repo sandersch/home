@@ -71,7 +71,9 @@ for mount in /mnt/media /mnt/games /mnt/frigate /mnt/backups; do
 done
 
 step "Start and verify all direct-storage automounts"
-sudo install -d -o root -g root -m 755 /mnt/media /mnt/games /mnt/frigate /mnt/backups
+for mount in /mnt/media /mnt/games /mnt/frigate /mnt/backups; do
+  [ -d "$mount" ] || sudo install -d -o root -g root -m 755 "$mount"
+done
 sudo systemctl daemon-reload
 for mount in /mnt/media /mnt/games /mnt/frigate /mnt/backups; do
   unit="$(systemd-escape --path --suffix=automount "$mount")"

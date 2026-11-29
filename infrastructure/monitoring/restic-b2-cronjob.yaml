@@ -49,6 +49,8 @@ spec:
                   value: "8"
                 - name: RESTIC_KEEP_MONTHLY
                   value: "12"
+                - name: RESTIC_LOCK_RETRY
+                  value: "2h"
                 - name: HOME_ASSISTANT_TOKEN
                   valueFrom:
                     secretKeyRef:

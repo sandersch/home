@@ -548,7 +548,7 @@ class RepositoryTests(unittest.TestCase):
                   'credentials': str(credentials)}
         real = client.restic
         def restic(*args, env=None, input_bytes=None):
-            if args and args[0] == '--retry-lock' and '--stdin' not in args:
+            if args and args[0] == '--retry-lock' and 'backup' in args and '--stdin' not in args:
                 args = during_backup(list(args))
             return real(*args, env=env, input_bytes=input_bytes)
         state = self.base / 'client-state'
@@ -1370,6 +1370,90 @@ class ScopeTests(unittest.TestCase):
                     archive.addfile(entry)
                 with self.assertRaises(ValueError):
                     validator.validate(path)
+
+    def test_client_ls_retries_locks(self):
+        source = (ROOT / 'infrastructure/monitoring/workstations/workstation.py').read_text()
+        self.assertIn("restic('--retry-lock', '15m', 'ls', '--json', sid, env=env)", source)
+
+    def test_metrics_preserves_timestamp_on_transient_listing_error_and_handles_http_exception(self):
+        import http.client
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            metrics_dir = base / 'metrics'
+            metrics_dir.mkdir()
+            (base / 'workstations' / 'ryze').mkdir(parents=True)
+            prom = metrics_dir / 'restic-workstation-ryze.prom'
+            prom.write_text(
+                'homelab_workstation_snapshot_timestamp_seconds{dataset="workstations",host="ryze",destination="nas"} 1700000100\n'
+                'homelab_workstation_snapshot_timestamp_seconds{dataset="workstations",host="ryze",destination="b2"} 1700000200\n'
+            )
+            manager = object.__new__(server.Manager)
+            manager.host = 'ryze'
+            manager.root = base
+            manager.credentials = {'nas': {}, 'b2': {}}
+            manager.state = {
+                'accepted': {'a' * 64: {'time': 1700000300}},
+                'holds': {},
+                'copies': {'a' * 64: 'b' * 64},
+                'prune_success': 0,
+                'copy_success': 0,
+                'validation_success': 0,
+                'check_success': {},
+            }
+
+            def failing_b2_listing(destination):
+                if destination == 'b2':
+                    raise subprocess.CalledProcessError(1, ['restic', 'snapshots'])
+                return {'a' * 64: {'id': 'a' * 64}}
+
+            manager.listing = failing_b2_listing
+            with patch.object(server, 'Path', lambda p: metrics_dir if p == '/metrics' else Path(p)), \
+                 patch.object(server, 's3_size', side_effect=http.client.RemoteDisconnected('closed')):
+                manager.metrics()
+            emitted = prom.read_text()
+            self.assertIn('homelab_workstation_snapshot_timestamp_seconds{dataset="workstations",host="ryze",destination="nas"} 1700000300', emitted)
+            self.assertIn('homelab_workstation_snapshot_timestamp_seconds{dataset="workstations",host="ryze",destination="b2"} 1700000200', emitted)
+            self.assertIn('homelab_workstation_size_collection_success{dataset="workstations",host="ryze",destination="b2"} 0', emitted)
+
+            # Integrity errors (ValueError) must not mask freshness with a stale cached timestamp.
+            def malformed_b2_listing(destination):
+                if destination == 'b2':
+                    raise ValueError('snapshot listing contains a non-exact ID')
+                return {'a' * 64: {'id': 'a' * 64}}
+
+            manager.listing = malformed_b2_listing
+            with patch.object(server, 'Path', lambda p: metrics_dir if p == '/metrics' else Path(p)), \
+                 patch.object(server, 's3_size', return_value=0):
+                manager.metrics()
+            emitted = prom.read_text()
+            self.assertIn('homelab_workstation_snapshot_timestamp_seconds{dataset="workstations",host="ryze",destination="b2"} 0', emitted)
+
+            # A successful empty listing still reports 0 (genuine absence).
+            prom.write_text(
+                'homelab_workstation_snapshot_timestamp_seconds{dataset="workstations",host="ryze",destination="nas"} 1700000100\n'
+                'homelab_workstation_snapshot_timestamp_seconds{dataset="workstations",host="ryze",destination="b2"} 1700000200\n'
+            )
+            manager.listing = lambda destination: {}
+            with patch.object(server, 'Path', lambda p: metrics_dir if p == '/metrics' else Path(p)), \
+                 patch.object(server, 's3_size', return_value=0):
+                manager.metrics()
+            emitted = prom.read_text()
+            self.assertIn('homelab_workstation_snapshot_timestamp_seconds{dataset="workstations",host="ryze",destination="b2"} 0', emitted)
+
+    def test_main_does_not_mask_action_error_when_metrics_fails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            control_root = Path(directory)
+            fake_manager = type('M', (), {'metrics': lambda self: (_ for _ in ()).throw(RuntimeError('metrics boom'))})()
+            with patch.object(server, 'mount_guard'), \
+                 patch.object(server.os, 'geteuid', return_value=0), \
+                 patch.object(server, 'Path', lambda p: control_root if p == '/repo/nas/.control' else Path(p)), \
+                 patch.object(server, 'Manager', return_value=fake_manager), \
+                 patch.object(server, 'perform_action', side_effect=ValueError('primary action boom')), \
+                 patch.object(server.sys, 'argv', ['maintenance.py', 'validate', '--host', 'ryze']), \
+                 patch.object(server.sys, 'stderr', io.StringIO()) as err:
+                with self.assertRaisesRegex(ValueError, 'primary action boom'):
+                    server.main()
+                self.assertIn('metrics boom', err.getvalue())
 
 
 if __name__ == '__main__':

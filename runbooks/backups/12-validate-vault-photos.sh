@@ -12,9 +12,14 @@ kubectl -n monitoring get job "$job" >/dev/null 2>&1 && die "job/$job already ex
 manifest="$(mktemp)"
 trap 'rm -f "$manifest"' EXIT
 kubectl -n monitoring create job "$job" --from=cronjob/restic-vault-backup --dry-run=client -o yaml >"$manifest"
-yq -y -i --arg sid "$VAULT_SNAPSHOT" '.spec.template.spec.containers[0].command = ["/bin/bash", "-c", "/guards/assert-backups-mount.sh && exec /scripts/validate-vault-photos.sh"] | .spec.template.spec.containers[0].env += [{"name":"PHOTO_SNAPSHOT","value":$sid}] | .spec.template.spec.containers[0].securityContext.capabilities.add += ["CHOWN", "FOWNER"]' "$manifest"
+yq -y -i --arg sid "$VAULT_SNAPSHOT" '.spec.template.spec.containers[0].command = ["/bin/bash", "-c", "/guards/assert-backups-mount.sh && exec /scripts/validate-vault-photos.sh"] | .spec.template.spec.containers[0].env += [{"name":"PHOTO_SNAPSHOT","value":$sid}] | (.spec.template.spec.containers[0].volumeMounts[] | select(.name == "vault")).readOnly = false | .spec.template.spec.containers[0].securityContext.capabilities.add += ["CHOWN", "FOWNER"]' "$manifest"
 kubectl apply -f "$manifest" >/dev/null
-kubectl -n monitoring wait --for=condition=complete "job/$job" --timeout=7200s || { kubectl -n monitoring logs "job/$job" --all-containers=true || true; die "photo restore failed"; }
+kubectl -n monitoring wait --for=condition=complete "job/$job" --timeout=7200s || {
+  kubectl -n monitoring logs "job/$job" --all-containers=true || true
+  warn "if a partial restore tree was created, remove only that exact path before retrying:"
+  warn "  ssh charlie@10.137.20.5 \"sudo rm -rf -- '/mnt/vault/.restore-tests/photos-$VAULT_SNAPSHOT'\""
+  die "photo restore failed"
+}
 kubectl -n monitoring logs "job/$job" --all-containers=true
 cat <<EOF
 

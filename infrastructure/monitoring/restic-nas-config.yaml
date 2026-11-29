@@ -10,6 +10,7 @@ data:
   RESTIC_KEEP_DAILY: "14"
   RESTIC_KEEP_WEEKLY: "8"
   RESTIC_KEEP_MONTHLY: "12"
+  RESTIC_LOCK_RETRY: "30m"
   BACKUP_CONTRACT_VERSION: "3"
   REQUIRED_SQLITE_DATABASES: |-
     plex/config/Library/Application Support/Plex Media Server/Plug-in Support/Databases/com.plexapp.plugins.library.db
@@ -32,6 +33,8 @@ data:
 
     log() { printf '[%s] %s\n' "$(date -Iseconds)" "$*"; }
     die() { log "ERROR: $*"; exit 1; }
+    restic_lock_retry="${RESTIC_LOCK_RETRY:-30m}"
+    restic() { command restic --retry-lock "$restic_lock_retry" "$@"; }
     require_env() {
       local name
       for name in "$@"; do
@@ -372,11 +375,9 @@ data:
         --tag "$target_tag" \
         "${retention_args[@]}" \
         --keep-tag offline-checkpoint
-      if [ "$target_tag" = nas ]; then
-        flock -u 9
-      fi
       restic prune
       if [ "$target_tag" = nas ]; then
+        flock -u 9
         local tmp_metric
         tmp_metric="$(mktemp "$retention_metric.tmp.XXXXXX")"
         printf 'homelab_restic_appstate_retention_last_success_timestamp_seconds{destination="nas"} %s\nhomelab_restic_appstate_retention_skipped_timestamp_seconds{destination="nas"} 0\n' \

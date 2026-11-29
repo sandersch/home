@@ -94,6 +94,8 @@ assert_phase5_smartctl_invariants() {
       $container.securityContext.readOnlyRootFilesystem == true and
       ($container.args | index("--smartctl.interval=15m") != null) and
       ($container.args | index("--smartctl.powermode-check=standby") != null) and
+      $container.livenessProbe.tcpSocket.port == "http" and
+      $container.readinessProbe.tcpSocket.port == "http" and
       $container.resources.requests.cpu == "10m" and
       $container.resources.limits.memory == "128Mi")
   ' "$PHASE5_SMARTCTL_EXPORTER_CONFIG" >/dev/null \
