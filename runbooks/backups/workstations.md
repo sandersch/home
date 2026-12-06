@@ -31,7 +31,10 @@ The September 26 [operational acceptance audit](evidence/workstation-acceptance-
 closed M5c's seven-day observation and natural weekly copy/prune gates, while leaving
 Ryze's weekly/observation gates and both hosts' natural monthly-check gates open. The
 November 27 [operational acceptance closure](evidence/workstation-acceptance-20261127.json)
-closes every remaining workstation acceptance gate for both hosts. See
+closes every remaining workstation acceptance gate for both hosts. Both clients have run
+Restic 0.20.0 since 2026-11-28/29; the first 0.20.0 snapshots were validated, copied
+to B2 and pruned on schedule, and ryze's native NAS restore drill on 0.20.0 passed
+(see the [0.20.0 client upgrade record](#2026-11-29-restic-0200-client-upgrade)). See
 [Checks and evidence](#checks-and-evidence).
 
 | Host | NAS cap | B2 ceiling | Client schedule | Documents |
@@ -349,7 +352,10 @@ so replace them together. While holding the client lock, retain both installed f
 rollback copies, run `workstation-install-restic.py` into a temporary directory, confirm
 `restic version` there, then atomically move the binary to `/usr/local/bin/restic` and
 replace `workstation.py` as above. Swapping only one makes the next run refuse to start.
-Roll back by restoring both saved files under the lock. Repositories need no change:
+Save each rollback copy only if it does not already exist and the file being saved
+really is the old version, so a rerun cannot overwrite it with the new one. Pass paths
+to the privileged step as arguments: `sudo` drops most environment variables. Roll back
+by restoring both saved files under the lock. Repositories need no change:
 Restic 0.19.1 and 0.20.0 share a repository format.
 
 The SFTP promoter accepts only regular files/directories in a frozen archive,
@@ -561,6 +567,42 @@ historical restores even if active vault configuration is reverted in an attende
 suspended window.
 
 ## Checks and evidence
+
+### 2026-11-29 Restic 0.20.0 client upgrade
+
+The [upgrade record](evidence/workstation-restic-0.20.0-20261129.json) covers the attended
+client installs after PR #209, the first 0.20.0 backups and maintenance cycle, and the
+native NAS restore drills.
+
+| Item | Ryze | M5c |
+| --- | --- | --- |
+| Restic 0.20.0 and wrapper installed together under the client lock | Passed (2026-11-28; wrapper moved to `b45e223`, `8ba51add…`, on 2026-11-29) | Passed (2026-11-29, `8ba51add…`) |
+| 0.19.1 rollback copies retained | Passed (rebuilt 2026-11-29 after being overwritten; see below) | Passed |
+| First 0.20.0 snapshot accepted and validated | Passed (`411dd983…`, 92,628 files) | Passed (`09503fe4…`, started through launchd, exit 0) |
+| Full Disk Access through launchd | n/a | Passed |
+| First natural copy (Nov 30) and prune (Dec 1) on 0.20.0 snapshots | Passed | Passed |
+| Native NAS restore with `--verify`, privileged | Passed twice (113,082 nodes) | Passed (215,851 files/dirs, 7.188 GiB; 124,241 files verified) |
+| Helper metadata and sample checks | Passed (xattr fixture, relative and absolute symlink targets) | Pending: native-sample rerun not yet recorded |
+| Restored KDBX opened manually | Pending confirmation | Pending confirmation |
+
+The offline-SSD and legacy-rsnapshot binaries on minis were reinstalled as 0.20.0 on
+2026-11-28 and are byte-identical to ryze's binary.
+
+M5c's first helper pass verified metadata for 215,851 of 215,853 listed nodes, then
+stopped at sample selection: the 2026-09-12 recovery fixture no longer exists in the
+snapshot or on the Mac. Before the next quarterly Mac drill, create a new fixture with
+FinderInfo, a nonempty ResourceFork, and relative and absolute symlinks. Until then,
+use a native file that carries both attributes and is not under a cache or
+FileProvider tree.
+
+A swap script meant for the Mac was run on ryze. It stopped before replacing any live
+file, but had already overwritten both 0.19.1 rollback copies with the 0.20.0 files.
+Both were rebuilt from git and the checksum-verifying 0.19.1 installer. The procedure
+above now guards rollback copies against this.
+
+The 2026-11-29 minis reboot left the vault locked until 21:51Z. Each client's vault
+upload during that window failed with `safely_chroot` and succeeded on the next
+retry after unlock; the 14:15 CST vault backup was skipped as designed.
 
 ### 2026-11-27 operational acceptance closure
 

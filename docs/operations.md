@@ -115,7 +115,8 @@ drills do not populate `/opt`.
 Several apps use SQLite; copying a live DB file can capture a mid-write (corrupt)
 state. Before Restic snapshots, dump each DB safely with the online-backup API. The
 stock `restic/restic` image lacks the helper tools, so the repo builds
-`ghcr.io/sandersch/restic-backup:0.19.0-1` from `containers/restic-backup/` with
+`ghcr.io/sandersch/restic-backup` (currently `0.20.0-4`, the canonical
+`containers/restic-backup/VERSION`) from `containers/restic-backup/` with
 `sqlite`, `mariadb-client`, `curl`, and `jq`. The CronJob runs the dump commands before
 backing up `/opt`.
 

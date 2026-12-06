@@ -14,9 +14,10 @@ free, `15%` on `/mnt/backups`); see the
 Run the helper from a reviewed checkout (`runbooks/backups/legacy-rsnapshot.py`); the
 installed copy used for the original archive was retired on 2026-09-27. The helper now
 requires Restic 0.20.0; the binary at `/usr/local/lib/legacy-rsnapshot/restic` was
-installed as 0.19.1, so reinstall it with the checksum-verifying installer before the
-next helper run. The operator confirmed that the source was retired, including remote
-writers, and approved an attended low-I/O window. A live scan found 513 historical Unix
+reinstalled as checksum-verified 0.20.0 on 2026-11-28 (SHA256 `c109579d…`, identical to
+the offline-SSD and workstation binaries). Reinstall it with the same installer after any
+future Restic version change, before the next helper run. The operator confirmed that
+the source was retired, including remote writers, and approved an attended low-I/O window. A live scan found 513 historical Unix
 sockets; the operator explicitly accepted Restic's inherent omission of those entries,
 and their paths and metadata remain in the private inventory under
 `/mnt/backups/.legacy-rsnapshot-control`. No regular files or other supported types were
