@@ -102,7 +102,29 @@
           "metadata_seconds": 29.677,
           "result": "failed at symlink-sample selection, not on restored data: the 2026-09-12 recovery fixture (workstation-recovery-fixture-20260912) no longer exists in the snapshot or on the live Mac"
         },
-        "helper_verify_only_with_native_samples": "pending: the rerun that selects a native FinderInfo + ResourceFork file and native symlinks was prepared but its result was not retained",
+        "helper_verify_only_with_native_samples": {
+          "started_at": "2026-12-06T22:18:09Z",
+          "elapsed_seconds": 35.9,
+          "result": "passed",
+          "restored_nodes_verified": 215851,
+          "metadata_seconds": 6.445,
+          "content_verification_reference": "restic-content-restore.log from the 2026-11-29 restore (exit status 0)",
+          "metadata_sample": "/Users/charlessanders/.workstation-backup-metadata/executable.sh",
+          "xattrs_passed": [
+            "com.apple.FinderInfo",
+            "com.apple.ResourceFork"
+          ],
+          "symlink_presence_count": 51864,
+          "symlink_target_samples_passed": [
+            "/Users/charlessanders/.asdf/installs/nodejs/lts/bin/claude (relative)",
+            "/Users/charlessanders/.ackrc (absolute)"
+          ],
+          "representatives_passed": [
+            "/Users/charlessanders/.asdf/installs/nodejs/lts/bin/node (executable)",
+            "/Users/charlessanders/.CFUserTextEncoding (hidden application state)"
+          ],
+          "sample_selection": "Fixture absent, so the drill script chose the first regular file outside Caches/Containers carrying FinderInfo and a nonempty ResourceFork without the excluded FileProvider xattr, and the first relative and absolute symlinks outside caches. The helper compared each against the snapshot's authenticated metadata."
+        },
         "kdbx_manually_opened": true,
         "kdbx_confirmation": "Operator confirmed on 2026-12-06 that the restored Library/CloudStorage/Dropbox/ccs.kdbx opened"
       }
@@ -121,8 +143,7 @@
     "latest_b2_snapshot_times": {"ryze": "2026-11-29T23:01Z", "m5c": "2026-11-29T22:23Z"}
   },
   "follow_ups": [
-    "Record the m5c native-sample metadata rerun, then update helper_verify_only_with_native_samples.",
-    "Create a new m5c recovery fixture (FinderInfo, nonempty ResourceFork, relative and absolute symlinks) for future quarterly Mac drills.",
+    "Create a new m5c recovery fixture (FinderInfo, nonempty ResourceFork, relative and absolute symlinks) for future quarterly Mac drills; ~/.workstation-backup-metadata/executable.sh already carries both attributes but has no symlinks.",
     "Remove the retained root-only restore scratch on both hosts after the evidence is final."
   ]
 }

@@ -33,8 +33,8 @@ Ryze's weekly/observation gates and both hosts' natural monthly-check gates open
 November 27 [operational acceptance closure](evidence/workstation-acceptance-20261127.json)
 closes every remaining workstation acceptance gate for both hosts. Both clients have run
 Restic 0.20.0 since 2026-11-28/29; the first 0.20.0 snapshots were validated, copied
-to B2 and pruned on schedule, and ryze's native NAS restore drill on 0.20.0 passed
-(see the [0.20.0 client upgrade record](#2026-11-29-restic-0200-client-upgrade)). See
+to B2 and pruned on schedule, and both clients' native NAS restore drills on 0.20.0
+passed (see the [0.20.0 client upgrade record](#2026-11-29-restic-0200-client-upgrade)). See
 [Checks and evidence](#checks-and-evidence).
 
 | Host | NAS cap | B2 ceiling | Client schedule | Documents |
@@ -582,7 +582,7 @@ native NAS restore drills.
 | Full Disk Access through launchd | n/a | Passed |
 | First natural copy (Nov 30) and prune (Dec 1) on 0.20.0 snapshots | Passed | Passed |
 | Native NAS restore with `--verify`, privileged | Passed twice (113,082 nodes) | Passed (215,851 files/dirs, 7.188 GiB; 124,241 files verified) |
-| Helper metadata and sample checks | Passed (xattr fixture, relative and absolute symlink targets) | Pending: native-sample rerun not yet recorded |
+| Helper metadata and sample checks | Passed (xattr fixture, relative and absolute symlink targets) | Passed 2026-12-06 (native FinderInfo + ResourceFork file, relative and absolute symlink targets) |
 | Restored KDBX opened manually | Passed (operator-confirmed 2026-12-06) | Passed (operator-confirmed 2026-12-06) |
 
 The offline-SSD and legacy-rsnapshot binaries on minis were reinstalled as 0.20.0 on
@@ -591,9 +591,11 @@ The offline-SSD and legacy-rsnapshot binaries on minis were reinstalled as 0.20.
 M5c's first helper pass verified metadata for 215,851 of 215,853 listed nodes, then
 stopped at sample selection: the 2026-09-12 recovery fixture no longer exists in the
 snapshot or on the Mac. Before the next quarterly Mac drill, create a new fixture with
-FinderInfo, a nonempty ResourceFork, and relative and absolute symlinks. Until then,
-use a native file that carries both attributes and is not under a cache or
-FileProvider tree.
+FinderInfo, a nonempty ResourceFork, and relative and absolute symlinks. The
+2026-12-06 `--verify-only` rerun on the same restore instead used a native file that
+carries both attributes (`~/.workstation-backup-metadata/executable.sh`, outside any
+cache or FileProvider tree) and native relative and absolute symlinks; all 215,851
+nodes and every selected sample passed.
 
 A swap script meant for the Mac was run on ryze. It stopped before replacing any live
 file, but had already overwritten both 0.19.1 rollback copies with the 0.20.0 files.
