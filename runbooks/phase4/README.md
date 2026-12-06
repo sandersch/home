@@ -177,7 +177,9 @@ only while pairing. Home Assistant uses its existing MQTT integration to discove
 paired devices automatically; do not add another Home Assistant integration. The
 validator requires `coordinator_backup.json` to be non-empty and no older than 30
 days. Set `CONTROLLER_BACKUP_MAX_AGE_DAYS` to a positive integer to apply a different
-explicit freshness policy to either controller validator.
+explicit freshness policy to either controller validator. Zigbee2MQTT first publishes
+`bridge/health` one health interval (1 minute) after it starts, so the validator waits up
+to 180 seconds for it. Set `Z2M_HEALTH_TIMEOUT_SECONDS` to change that wait.
 
 For MQTT and the Frigate/Home Assistant connection, first confirm a current Home
 Assistant backup and take the normal `/opt` btrfs snapshot. Then:
