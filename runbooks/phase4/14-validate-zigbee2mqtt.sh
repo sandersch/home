@@ -52,9 +52,21 @@ ok "Random network settings and a recent, non-empty coordinator backup are persi
 step "Verify frontend service and MQTT startup"
 kubectl -n home-assistant exec deploy/home-assistant -- python3 -c \
   'import urllib.request; urllib.request.urlopen("http://zigbee2mqtt.zigbee2mqtt.svc.cluster.local:8080/", timeout=5).read(1)'
-z2m_logs="$(kubectl -n zigbee2mqtt logs deploy/zigbee2mqtt --since=5m)"
-grep -Eq "MQTT publish: topic 'zigbee2mqtt/bridge/health'.*\"mqtt\":\{\"connected\":true" <<<"$z2m_logs" \
-  || die "Zigbee2MQTT has not published current health with MQTT connected"
+# bridge/health is first published one health interval (1 minute, see
+# ZIGBEE2MQTT_CONFIG_HEALTH_INTERVAL) after startup, so a run straight after a
+# rollout must wait for it rather than fail.
+z2m_health_timeout_seconds="${Z2M_HEALTH_TIMEOUT_SECONDS:-180}"
+[[ "$z2m_health_timeout_seconds" =~ ^[0-9]+$ ]] \
+  || die "Z2M_HEALTH_TIMEOUT_SECONDS must be a non-negative integer"
+z2m_health_deadline="$((SECONDS + z2m_health_timeout_seconds))"
+while :; do
+  z2m_logs="$(kubectl -n zigbee2mqtt logs deploy/zigbee2mqtt --since=5m)"
+  grep -Eq "MQTT publish: topic 'zigbee2mqtt/bridge/health'.*\"mqtt\":\{\"connected\":true" <<<"$z2m_logs" \
+    && break
+  ((SECONDS < z2m_health_deadline)) \
+    || die "Zigbee2MQTT has not published current health with MQTT connected within ${z2m_health_timeout_seconds}s"
+  sleep 10
+done
 ok "Zigbee2MQTT frontend and current authenticated MQTT health are operational"
 
 step "Show recent Zigbee2MQTT logs"
