@@ -33,12 +33,20 @@ spec:
               chown -R 1000:1000 /data/assets /data/config /data/resources
               chown -R 999:999 /data/db
               chown -R 999:999 /data/valkey
+              # s6-overlay's preinit (RomM >= 5.5) refuses a /run that the
+              # container user does not own. Under Docker its setuid helper
+              # fixes the image's root-owned /run, but allowPrivilegeEscalation:
+              # false blocks setuid here, so hand it a uid-1000-owned one.
+              chown 1000:1000 /romm-run
+              chmod 0755 /romm-run
           volumeMounts:
             - name: data
               mountPath: /data
+            - name: romm-run
+              mountPath: /romm-run
       containers:
         - name: romm
-          image: rommapp/romm:5.4.1@sha256:8677fb7b81b1d3db20b849e989a1dadc2a11159e51eb34a2acdcb01102274edf
+          image: rommapp/romm:5.5.0@sha256:ae5c6e34f25e7ca7cfdd2aaf0d294572acde6940425f659a23b253a7e6363fe0
           securityContext:
             runAsNonRoot: true
             runAsUser: 1000
@@ -166,6 +174,8 @@ spec:
               subPath: resources
             - name: library
               mountPath: /romm/library
+            - name: romm-run
+              mountPath: /run
         - name: mariadb
           image: mariadb:13.1.2@sha256:396c449ce655b679f6abca2ecbcf7c2dfe1df233b3f22d83f2db17d5fcd1006c
           env:
@@ -283,3 +293,10 @@ spec:
           hostPath:
             path: /mnt/games
             type: Directory
+        # s6-overlay runtime state for the romm container: a uid-1000-owned,
+        # exec-capable tmpfs. It survives container restarts within the pod;
+        # s6 tolerates its own leftovers there (tested after SIGKILL).
+        - name: romm-run
+          emptyDir:
+            medium: Memory
+            sizeLimit: 64Mi
