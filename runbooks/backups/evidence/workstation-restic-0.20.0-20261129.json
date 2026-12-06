@@ -143,7 +143,7 @@
     "latest_b2_snapshot_times": {"ryze": "2026-11-29T23:01Z", "m5c": "2026-11-29T22:23Z"}
   },
   "follow_ups": [
-    "Create a new m5c recovery fixture (FinderInfo, nonempty ResourceFork, relative and absolute symlinks) for future quarterly Mac drills; ~/.workstation-backup-metadata/executable.sh already carries both attributes but has no symlinks.",
+    "Created the m5c recovery fixture ~/workstation-recovery-fixture-20261206 on 2026-12-06 (FinderInfo, nonempty ResourceFork, custom xattr, executable, hidden state, relative and absolute symlinks); confirm the first snapshot that contains it is accepted and validated.",
     "Remove the retained root-only restore scratch on both hosts after the evidence is final."
   ]
 }

@@ -435,7 +435,15 @@ scope and successful sample paths; it does not claim exhaustive target verificat
 This avoids a separate Restic process for every directory containing symlinks.
 An incorrect target on an unselected link can escape the custom comparison.
 On the Mac, use a fixture with a Finder attribute and a nonempty `com.apple.ResourceFork`;
-verify both on restore. Check hidden application state and an executable too.
+verify both on restore. Check hidden application state and an executable too. The
+current Mac fixture is `~/workstation-recovery-fixture-20261206`, created 2026-12-06
+after the 2026-09-12 fixture was deleted. Pass
+`--metadata-path /Users/charlessanders/workstation-recovery-fixture-20261206/metadata.txt`
+(FinderInfo `TEXT`/`ttxt`, a nonempty ResourceFork and `run.worm.restore-fixture`) and
+`--symlink-path` for its `relative-link` and `absolute-link`. Its `executable.sh` (0750),
+`.hidden-application-state` (0600) and README all have the mtime 2026-12-06 12:00
+local. The README asks that the folder not be deleted. Snapshots taken before
+2026-12-07 do not contain it.
 Manually open each restored KDBX and record the result. Keep actual full IDs,
 measurements, elapsed times and metadata names in the evidence file. Scratch is
 retained for attended inspection and explicit cleanup.
@@ -590,8 +598,8 @@ The offline-SSD and legacy-rsnapshot binaries on minis were reinstalled as 0.20.
 
 M5c's first helper pass verified metadata for 215,851 of 215,853 listed nodes, then
 stopped at sample selection: the 2026-09-12 recovery fixture no longer exists in the
-snapshot or on the Mac. Before the next quarterly Mac drill, create a new fixture with
-FinderInfo, a nonempty ResourceFork, and relative and absolute symlinks. The
+snapshot or on the Mac. A replacement fixture was created on 2026-12-06 (see
+[Recovery and activation evidence](#recovery-and-activation-evidence)). The
 2026-12-06 `--verify-only` rerun on the same restore instead used a native file that
 carries both attributes (`~/.workstation-backup-metadata/executable.sh`, outside any
 cache or FileProvider tree) and native relative and absolute symlinks; all 215,851
