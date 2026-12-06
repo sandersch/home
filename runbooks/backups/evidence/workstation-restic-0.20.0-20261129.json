@@ -1,0 +1,149 @@
+{
+  "recorded_date": "2026-12-06",
+  "scope": "Attended Restic 0.20.0 client install on ryze and m5c following PR #209, first 0.20.0 backups and maintenance cycle, and native NAS restore drills on 0.20.0. Values come from client journals and state files, installed-file hashes, restore reports retained in scratch, maintenance Job logs and Prometheus. Items without retained evidence are marked pending rather than passed.",
+  "repository_revisions": {
+    "pr_209_merge": "50bdd3c",
+    "wrapper_retry_lock_fix": "b45e223",
+    "checkout_used_for_installs": "9a50606"
+  },
+  "restic_binary": {
+    "version": "0.20.0",
+    "linux_amd64_sha256": "c109579d3a1a4d26094bef5400ac5645fceb1043414c05f51b8fb48272001c72",
+    "linux_amd64_identical_on": [
+      "ryze:/usr/local/bin/restic",
+      "minis:/usr/local/lib/offline-ssd/restic",
+      "minis:/usr/local/lib/legacy-rsnapshot/restic"
+    ],
+    "minis_host_tooling_installed_at": "2026-11-28T22:08:21Z",
+    "offline_ssd_installed_scripts_match_repository": true
+  },
+  "hosts": {
+    "ryze": {
+      "install": {
+        "binary_and_wrapper_swapped_at": "2026-11-28T22:12:47Z",
+        "wrapper_sha256_after_pr_209": "22a23ebf8c7141ad19ebba7e5a3a816abfcfe338dcd09d9f5ed0411f055a8889",
+        "wrapper_updated_to_b45e223_at": "2026-11-29T22:30:00Z",
+        "wrapper_sha256_current": "8ba51add4fd3a2fcc232397f7cdbb38f04afa63d619a5c605e3c4e804cb29ac4",
+        "wrapper_update_method": "flock on the client lock; previous wrapper retained as workstation.py.rollback-22a23ebf8c7141ad19ebba7e5a3a816abfcfe338dcd09d9f5ed0411f055a8889",
+        "rollback_copies": {
+          "restic.rollback-0.19.1": "restic 0.19.1, 30941346 bytes",
+          "workstation.py.rollback-restic-0.19.1": "0.19.1 version guard; identical to the PR #209 wrapper apart from the guard"
+        },
+        "rollback_copy_incident": "On 2026-11-29 a Mac-targeted swap script was run on ryze. sudo stripped its REPO variable, so it aborted before replacing any live file, but its unguarded cp lines had already overwritten both 0.19.1 rollback copies with the 0.20.0 files. Both were rebuilt at 2026-11-29T22:17Z: the wrapper from git (50bdd3c^) and the binary from the 0.19.1 checksum-verifying installer. Live files were never changed."
+      },
+      "first_0_20_0_backup": {
+        "preceding_failure": "2026-11-28T22:03:43Z run on the pre-swap pair failed during inventory: [Errno 2] for a vanished SQLite -shm file under ~/.gemini/antigravity-cli/. It is the only such failure since 2026-10-30.",
+        "snapshot_id": "411dd983fe6813b53ce4c5c79eacfe4c555a5b9f9bd943f8fadf6088732732cb",
+        "snapshot_time": "2026-11-28T22:13:27Z",
+        "program_version": "restic 0.20.0",
+        "files": 92628,
+        "bytes": 9714564626,
+        "completion_receipt_snapshot": "a4ed4619077aee2c2ffcf76ba1afadb77ddd6e7f1398d815a03ac535cf16e24f",
+        "validated_by": "monitoring/restic-ryze-validate-29932530 (2026-11-29T11:30Z), including client-completion verification; validation_hold 0"
+      },
+      "first_backup_on_b45e223_wrapper": {
+        "snapshot_id": "d79bfa992f5bffb054419df40cd0d2ac4aa63746a9c7f5e2794b53c15d124a6c",
+        "completed_at": "2026-11-29T23:01:28Z",
+        "changed_paths_accepted": 2,
+        "backup_total_seconds": 58.178
+      },
+      "vault_ingest_kdbx": "2026-11-29T18:12:31Z upload failed (exit 255): minis logged safely_chroot stat(/mnt/vault/inbox/) because the vault stayed locked after the 2026-11-29 minis reboot until 21:51:39Z. The 22:06:30Z retry succeeded.",
+      "native_nas_restore_drill": {
+        "snapshot_id": "411dd983fe6813b53ce4c5c79eacfe4c555a5b9f9bd943f8fadf6088732732cb",
+        "privileged_restore": true,
+        "runs": [
+          {"started_at": "2026-11-29T22:40:36Z", "elapsed_seconds": 126.853, "restore_content_verification_seconds": 112.461},
+          {"started_at": "2026-11-29T23:47:10Z", "elapsed_seconds": 121.061, "restore_content_verification_seconds": 107.452}
+        ],
+        "restic_restore_verify_passed": true,
+        "restored_nodes": 113082,
+        "ownership_modes_mtimes_passed": true,
+        "symlink_presence_count": 203,
+        "symlink_target_samples_passed": [
+          "/home/charlie/.config/discord/Discord (relative)",
+          "/home/charlie/.bashrc (absolute)"
+        ],
+        "xattr_sample_passed": "/home/charlie/.restore-metadata-fixture/xattr-sample user.homelab.restore-fixture",
+        "representatives_passed": true,
+        "representatives_note": "The helper's automatically chosen executable and hidden-file representatives were both one-byte files (SHA256 of a newline), so they add little beyond the metadata pass.",
+        "kdbx_manually_opened": true,
+        "kdbx_confirmation": "Operator confirmed on 2026-12-06 that the restored Dropbox/ccs.kdbx opened; the keepassxc-cli db-info output itself was not retained",
+        "report": "restore-evidence.json in the retained root-only scratch directories under /home/charlie/restore-scratch"
+      }
+    },
+    "m5c": {
+      "install": {
+        "binary": "restic 0.20.0 darwin/arm64 from workstation-install-restic.py, staged in /tmp/restic-0.20.0",
+        "binary_and_wrapper_swapped": "2026-11-29, under the client lock with a Darwin-only swap script; 0.19.1 rollback copies retained",
+        "wrapper_sha256_current": "8ba51add4fd3a2fcc232397f7cdbb38f04afa63d619a5c605e3c4e804cb29ac4"
+      },
+      "first_0_20_0_backup": {
+        "snapshot_id": "09503fe4f94d41c4870fe4326a0c5d46a5283216778048b5e9c52de6b91af789",
+        "snapshot_time": "2026-11-29T22:23:05Z",
+        "started_by": "launchctl kickstart of run.worm.workstation-backup",
+        "changed_paths_accepted": 25,
+        "backup_total_seconds": 392.693,
+        "launchd_last_exit_code": 0,
+        "full_disk_access_through_launchd_passed": true
+      },
+      "documents_upload": "2026-11-29T18:53:00Z upload failed during the locked-vault window (same safely_chroot error). The kickstarted run's uploads at 22:27:23Z and 22:28:45Z were accepted and promoted.",
+      "native_nas_restore_drill": {
+        "snapshot_id": "09503fe4f94d41c4870fe4326a0c5d46a5283216778048b5e9c52de6b91af789",
+        "privileged_restore": true,
+        "restore_xattr_exclusion": "com.apple.file-provider-domain-id",
+        "restic_restore": "Restored 215851 files/dirs (7.188 GiB) in 2:29",
+        "restic_restore_verify_passed": true,
+        "content_verified_files": 124241,
+        "content_verification_seconds": 17.693,
+        "helper_verify_only_first_attempt": {
+          "started_at": "2026-11-29T22:44:38Z",
+          "snapshot_listing_nodes": 215853,
+          "metadata_nodes_verified": 215851,
+          "metadata_seconds": 29.677,
+          "result": "failed at symlink-sample selection, not on restored data: the 2026-09-12 recovery fixture (workstation-recovery-fixture-20260912) no longer exists in the snapshot or on the live Mac"
+        },
+        "helper_verify_only_with_native_samples": {
+          "started_at": "2026-12-06T22:18:09Z",
+          "elapsed_seconds": 35.9,
+          "result": "passed",
+          "restored_nodes_verified": 215851,
+          "metadata_seconds": 6.445,
+          "content_verification_reference": "restic-content-restore.log from the 2026-11-29 restore (exit status 0)",
+          "metadata_sample": "/Users/charlessanders/.workstation-backup-metadata/executable.sh",
+          "xattrs_passed": [
+            "com.apple.FinderInfo",
+            "com.apple.ResourceFork"
+          ],
+          "symlink_presence_count": 51864,
+          "symlink_target_samples_passed": [
+            "/Users/charlessanders/.asdf/installs/nodejs/lts/bin/claude (relative)",
+            "/Users/charlessanders/.ackrc (absolute)"
+          ],
+          "representatives_passed": [
+            "/Users/charlessanders/.asdf/installs/nodejs/lts/bin/node (executable)",
+            "/Users/charlessanders/.CFUserTextEncoding (hidden application state)"
+          ],
+          "sample_selection": "Fixture absent, so the drill script chose the first regular file outside Caches/Containers carrying FinderInfo and a nonempty ResourceFork without the excluded FileProvider xattr, and the first relative and absolute symlinks outside caches. The helper compared each against the snapshot's authenticated metadata."
+        },
+        "kdbx_manually_opened": true,
+        "kdbx_confirmation": "Operator confirmed on 2026-12-06 that the restored Library/CloudStorage/Dropbox/ccs.kdbx opened"
+      }
+    }
+  },
+  "maintenance_after_upgrade": {
+    "copy": {
+      "ryze": "monitoring/restic-ryze-copy-29933985, 2026-11-30T11:45:00Z to 11:49:01Z, Complete; transferred 411dd983 among others",
+      "m5c": "monitoring/restic-m5c-copy-29933985, 2026-11-30T11:45:00Z to 11:53:01Z, Complete; transferred 09503fe4 among others"
+    },
+    "prune": {
+      "ryze": "monitoring/restic-ryze-prune-29935110, 2026-12-01T06:30:00Z to 07:05:59Z, Complete",
+      "m5c": "monitoring/restic-m5c-prune-29935110, 2026-12-01T06:30:00Z to 06:53:51Z, Complete"
+    },
+    "validation_holds_at_2026_12_06": {"ryze": 0, "m5c": 0},
+    "latest_b2_snapshot_times": {"ryze": "2026-11-29T23:01Z", "m5c": "2026-11-29T22:23Z"}
+  },
+  "follow_ups": [
+    "Created the m5c recovery fixture ~/workstation-recovery-fixture-20261206 on 2026-12-06 (FinderInfo, nonempty ResourceFork, custom xattr, executable, hidden state, relative and absolute symlinks); confirm the first snapshot that contains it is accepted and validated.",
+    "Remove the retained root-only restore scratch on both hosts after the evidence is final."
+  ]
+}
