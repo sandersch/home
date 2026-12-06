@@ -583,7 +583,7 @@ native NAS restore drills.
 | First natural copy (Nov 30) and prune (Dec 1) on 0.20.0 snapshots | Passed | Passed |
 | Native NAS restore with `--verify`, privileged | Passed twice (113,082 nodes) | Passed (215,851 files/dirs, 7.188 GiB; 124,241 files verified) |
 | Helper metadata and sample checks | Passed (xattr fixture, relative and absolute symlink targets) | Pending: native-sample rerun not yet recorded |
-| Restored KDBX opened manually | Pending confirmation | Pending confirmation |
+| Restored KDBX opened manually | Passed (operator-confirmed 2026-12-06) | Passed (operator-confirmed 2026-12-06) |
 
 The offline-SSD and legacy-rsnapshot binaries on minis were reinstalled as 0.20.0 on
 2026-11-28 and are byte-identical to ryze's binary.

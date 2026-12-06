@@ -66,7 +66,8 @@
         "xattr_sample_passed": "/home/charlie/.restore-metadata-fixture/xattr-sample user.homelab.restore-fixture",
         "representatives_passed": true,
         "representatives_note": "The helper's automatically chosen executable and hidden-file representatives were both one-byte files (SHA256 of a newline), so they add little beyond the metadata pass.",
-        "kdbx_manually_opened": "pending operator confirmation; the keepassxc-cli db-info step's output was not retained",
+        "kdbx_manually_opened": true,
+        "kdbx_confirmation": "Operator confirmed on 2026-12-06 that the restored Dropbox/ccs.kdbx opened; the keepassxc-cli db-info output itself was not retained",
         "report": "restore-evidence.json in the retained root-only scratch directories under /home/charlie/restore-scratch"
       }
     },
@@ -102,7 +103,8 @@
           "result": "failed at symlink-sample selection, not on restored data: the 2026-09-12 recovery fixture (workstation-recovery-fixture-20260912) no longer exists in the snapshot or on the live Mac"
         },
         "helper_verify_only_with_native_samples": "pending: the rerun that selects a native FinderInfo + ResourceFork file and native symlinks was prepared but its result was not retained",
-        "kdbx_manually_opened": "pending operator confirmation"
+        "kdbx_manually_opened": true,
+        "kdbx_confirmation": "Operator confirmed on 2026-12-06 that the restored Library/CloudStorage/Dropbox/ccs.kdbx opened"
       }
     }
   },
@@ -119,7 +121,7 @@
     "latest_b2_snapshot_times": {"ryze": "2026-11-29T23:01Z", "m5c": "2026-11-29T22:23Z"}
   },
   "follow_ups": [
-    "Confirm both manual KDBX openings and the m5c native-sample metadata rerun, then update the two pending fields.",
+    "Record the m5c native-sample metadata rerun, then update helper_verify_only_with_native_samples.",
     "Create a new m5c recovery fixture (FinderInfo, nonempty ResourceFork, relative and absolute symlinks) for future quarterly Mac drills.",
     "Remove the retained root-only restore scratch on both hosts after the evidence is final."
   ]
