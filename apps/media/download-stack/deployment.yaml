@@ -90,7 +90,7 @@ spec:
               mountPath: /dev/net/tun
       containers:
         - name: sabnzbd
-          image: lscr.io/linuxserver/sabnzbd:5.1.3-ls284@sha256:a3f7aef32b8c534b85ebe4880423c2c9d783f0b23be8402c6c9593779bf44b52
+          image: lscr.io/linuxserver/sabnzbd:5.1.3-ls285@sha256:b41d0e9402e150fe9f913cb5a69888655df6722444a4dd9fbfe44f60c24db077
           env:
             - name: PUID
               value: "1000"
@@ -180,7 +180,7 @@ spec:
             - name: media
               mountPath: /media
         - name: prowlarr
-          image: lscr.io/linuxserver/prowlarr:3.1.0.5799-ls171@sha256:5411875d60114c4cedeb0a681b531da790b22e1901d7b15563a742dccea6e628
+          image: lscr.io/linuxserver/prowlarr:3.1.0.5799-ls172@sha256:425932f2e287921add8ce5378730de5120e4375f697006d948f1cd6abc209f67
           env:
             - name: PUID
               value: "1000"
