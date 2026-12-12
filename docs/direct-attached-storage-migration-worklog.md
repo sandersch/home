@@ -457,3 +457,49 @@ shown for the 15 md3 disks (13 members and 2 spares).
   18 devices that `SmartctlDeviceMissing` expects.
 - The hottest disk was `PN1334PCKAJ33S` at 44 C, against the 50 C HBA-disk threshold.
 - The exporter reports an implausible NVMe power-on time, so it is not recorded.
+
+## First reallocated sector on `PN1334PCKAJ33S` (2026-12-11)
+
+`DiskSectorsDegrading` (warning) fired for `PN1334PCKAJ33S` (HGST HUS724040ALA640,
+md3 active member 0, kernel name `sdi` at the time) after its raw
+`Reallocated_Sector_Ct` and `Reallocated_Event_Count` each rose from 0 to 1 at about
+14:12 UTC. The disk had about 84,660 power-on hours and was running at 44–45 C. It
+was also the hottest disk in the
+[2026-10-17 baseline](#smart-telemetry-baseline-2026-10-17).
+
+Findings:
+
+- `Current_Pending_Sector` and `Offline_Uncorrectable` stayed at 0. The SMART
+  overall-health check still passed, the ATA error log was empty, and
+  `UDMA_CRC_Error_Count` was 0.
+- md3 stayed `[13/13]`, with two spares, no failed device, and no resync.
+- In the 14 days of Prometheus history, `sdi` was the only HGST or WD disk whose raw
+  `Raw_Read_Error_Rate` moved at all. It jumped briefly on 12-02, 12-05 and 12-09 and
+  fell back to 0 each time. The 12-09 jump fell inside the monthly md3 check window.
+  On the Seagate disks this counter changes constantly by design, so they are not a
+  useful comparison.
+- The monthly md3 data-check ran from 12-06 to 12-09 within its window and reported
+  `data-check done`, with `mismatch_cnt` 0 afterwards.
+- From 12-01 onward, the kernel journal had no I/O error, link reset or HBA message
+  for `sdi`, including at the time of the reallocation. The drive remapped the
+  sector internally without returning an error to the host.
+- An attended `smartctl -t long` extended self-test completed without error on
+  2026-12-12. The self-test log's `LifeTime(hours)` showed 19133, because that field
+  wraps at 65,536 hours. After the test, reallocated stayed at 1, with pending 0 and
+  offline-uncorrectable 0.
+
+Decision: keep `PN1334PCKAJ33S` in service and watch it. Replace it with
+`mdadm --replace` onto a hot spare, so md3 never loses redundancy during the swap, if
+any of the following occurs:
+
+- the reallocated, pending, or offline-uncorrectable count rises again
+  (`DiskSectorsDegrading` fires again for this serial);
+- any pending sector appears (`DiskPendingSectors`);
+- a later extended self-test fails or reports an `LBA_of_first_error`;
+- kernel I/O errors or resets are logged for this disk.
+
+Follow-up: buy a replacement 4 TB disk now, so the array can return to two spares
+after one is used. Five other md3 disks (`WD-WCC4E0624669`, `WD-WCC4E7KFCARZ`,
+`PK1334PEHGXSTS`, `PN2334PCKRNVJB`, `WD-WCC4E0631383`) are also past about 78,000
+power-on hours. Prometheus keeps only about 14 days of data, so this section and the
+baseline above are the long-term SMART record.
