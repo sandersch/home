@@ -144,7 +144,11 @@ databases plus the primary Frigate, Home Assistant, Radarr, Sonarr, and Seerr da
 must exist, must have been exported during the current Job, and must pass their
 applicable SQLite validation. Prowlarr and optional discovered log/history/cache
 databases are best-effort exports, but transient busy/open failures receive bounded
-retries. The new Home Assistant archive must pass `tar -tf`; RomM must pass
+retries. A WAL-mode database that its app has closed cannot be opened normally through the
+read-only `/data/opt` mount, because SQLite cannot create its `-shm` file there. The script
+then reads it with `immutable=1`, only when no `-wal` or `-journal` file exists, and
+discards the copy and retries if the database changed meanwhile. The new Home Assistant
+archive must pass `tar -tf`; RomM must pass
 `mariadb-check`, and its completed logical dump must contain tables. Missing, stale, or
 invalid required output aborts the Job before `restic backup`, so it cannot create a
 successful-looking but full-recovery-ineligible snapshot. Other discovered SQLite log,

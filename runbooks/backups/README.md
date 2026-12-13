@@ -100,6 +100,10 @@ Run `test-review-regressions.sh` locally alongside the other backup tests. Its d
 fixtures cover source changes during backup, invalid manifests, repository read failures,
 interrupted rejection, and both automount shutdown outcomes without touching live storage.
 
+`test-sqlite-idle-wal.sh` runs the deployed appstate SQLite export inside the pinned backup
+image (docker or podman required) with a read-only source mount. It covers idle and live
+WAL databases, a write during an idle copy, and a leftover WAL that must fail closed.
+
 Phase 4 enrollment uses `13-enroll-vault-b2.sh` after creating the dedicated bucket and
 installing `/etc/homelab/vault-b2.conf`. The wrapper creates a one-shot attended Job from
 the suspended copy CronJob and runs enrollment inside the pinned Restic image; no Restic
