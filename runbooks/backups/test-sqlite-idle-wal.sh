@@ -100,6 +100,26 @@ grep -q 'ERROR: required SQLite hot backup is missing or empty' /tmp/log \
   || { cat /tmp/log >&2; fail "unexpected failure"; }
 [ "$(wc -l </tmp/sleeps)" -eq 5 ] || fail "expected five bounded retries"
 echo "PASS: a leftover WAL fails closed"
+
+# 5. A database that changes during every idle copy fails, and the log says why
+# even though SQLite itself reported no error.
+required=app/always-changing.db
+reset; create_wal
+! run_export '
+  sqlite3() {
+    local rc=0
+    command sqlite3 "$@" || rc=$?
+    if [[ "$*" == *immutable=1* ]]; then
+      command sqlite3 /fixture/app/always-changing.db "INSERT INTO t VALUES (2);"
+    fi
+    return "$rc"
+  }' || fail "database that kept changing was accepted"
+grep -q 'ERROR: required SQLite hot backup is missing or empty' /tmp/log \
+  || { cat /tmp/log >&2; fail "unexpected failure"; }
+grep -q 'always-changing.db: database changed during idle export' /tmp/log \
+  || { cat /tmp/log >&2; fail "log does not explain the rejected copies"; }
+[ "$(wc -l </tmp/sleeps)" -eq 5 ] || fail "expected five bounded retries"
+echo "PASS: a database that keeps changing fails with the reason logged"
 CASES
 
 mkdir "$tmpdir/opt"

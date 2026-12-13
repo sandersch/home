@@ -168,10 +168,11 @@ data:
       uri="${uri//\?/%3f}"
       uri="${uri//#/%23}"
       if sqlite3 -readonly "file:$uri?immutable=1" \
-        ".backup $(sqlite_dot_quote "$out")" 2>"$err" \
-        && after="$(sqlite_idle_signature "$db")" \
-        && [ "$before" = "$after" ]; then
-        return 0
+        ".backup $(sqlite_dot_quote "$out")" 2>"$err"; then
+        if after="$(sqlite_idle_signature "$db")" && [ "$before" = "$after" ]; then
+          return 0
+        fi
+        printf 'database changed during idle export\n' >"$err"
       fi
       rm -f -- "$out"
       return 1
