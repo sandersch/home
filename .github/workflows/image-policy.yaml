@@ -100,6 +100,11 @@ jobs:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha || inputs.base_sha }}
         run: python3 runbooks/version-management/ci-integration-scope.py >> "$GITHUB_OUTPUT"
 
+      # Pulls the backup image, so a registry outage must not block unrelated PRs.
+      - name: Test SQLite export in the pinned backup image
+        if: steps.scope.outputs.integration == 'true'
+        run: runbooks/backups/test-sqlite-idle-wal.sh
+
   alerts:
     needs: checks
     if: needs.checks.outputs.integration == 'true'

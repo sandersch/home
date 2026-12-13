@@ -127,12 +127,18 @@ data:
         rc=0
         sqlite3 -readonly "$db" \
           '.timeout 60000' \
-          ".backup '$(printf "%s" "$out" | sed "s/'/''/g")'" \
+          ".backup $(sqlite_dot_quote "$out")" \
           2>"$err" || rc=$?
         [ "$rc" -eq 0 ] && return 0
         case "$(sqlite_error_summary "$err")" in
           *"unable to open database file"*)
-            return "$rc"
+            if sqlite_backup_idle "$db" "$out" "$err"; then
+              log "exported idle SQLite database: $db"
+              return 0
+            fi
+            [ "$attempt" -lt 6 ] || return "$rc"
+            log "waiting for unopenable SQLite database (attempt $attempt/6): $db"
+            sleep 5
             ;;
           *"SQLITE_BUSY"*|*"database is locked"*)
             log "waiting for possibly busy SQLite database (attempt $attempt/6): $db"
@@ -144,6 +150,37 @@ data:
         esac
       done
       return 1
+    }
+
+    # sqlite3 dot-commands do not support SQL's doubled single quotes.
+    sqlite_dot_quote() {
+      printf '"%s"' "$(printf '%s' "$1" | sed 's/[\\"]/\\&/g')"
+    }
+
+    # A WAL database that no app has open has no -wal/-shm files, and SQLite
+    # cannot create them on the read-only /data/opt mount. immutable=1 skips them
+    # along with all locking and change detection, so use it only when no journal
+    # exists and discard the copy if the database changed while it was read.
+    sqlite_backup_idle() {
+      local db="$1" out="$2" err="$3" before after uri
+      before="$(sqlite_idle_signature "$db")" || return 1
+      uri="${db//%/%25}"
+      uri="${uri//\?/%3f}"
+      uri="${uri//#/%23}"
+      if sqlite3 -readonly "file:$uri?immutable=1" \
+        ".backup $(sqlite_dot_quote "$out")" 2>"$err"; then
+        if after="$(sqlite_idle_signature "$db")" && [ "$before" = "$after" ]; then
+          return 0
+        fi
+        printf 'database changed during idle export\n' >"$err"
+      fi
+      rm -f -- "$out"
+      return 1
+    }
+
+    sqlite_idle_signature() {
+      [ ! -e "$1-wal" ] && [ ! -e "$1-journal" ] || return 1
+      stat -c '%i %s %y %z' "$1"
     }
 
     sqlite_backup_health_check() {
