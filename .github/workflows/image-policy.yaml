@@ -52,7 +52,6 @@ jobs:
           runbooks/backups/test-mount-guard.sh
           runbooks/backups/test-contracts.sh
           runbooks/backups/test-config-scripts.sh
-          runbooks/backups/test-sqlite-idle-wal.sh
           runbooks/backups/test-phase4-b2.sh
           runbooks/backups/test-review-regressions.sh
           bash runbooks/backups/test-offline-dr.sh
@@ -100,6 +99,11 @@ jobs:
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha || inputs.base_sha }}
         run: python3 runbooks/version-management/ci-integration-scope.py >> "$GITHUB_OUTPUT"
+
+      # Pulls the backup image, so a registry outage must not block unrelated PRs.
+      - name: Test SQLite export in the pinned backup image
+        if: steps.scope.outputs.integration == 'true'
+        run: runbooks/backups/test-sqlite-idle-wal.sh
 
   alerts:
     needs: checks
