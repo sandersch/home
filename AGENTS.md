@@ -192,7 +192,7 @@ Standard Flux layout. `flux bootstrap` creates `clusters/minis/flux-system`.
 
 This cluster runs real services (Plex, security cameras, home automation). Treat it as production.
 
-- **Default to read-only.** Keep a read-only kubeconfig context as default; switch to an admin context explicitly only when a change is intended.
+- **Default to read-only.** Keep `homelab-readonly` selected. Use explicit `--context homelab-debug` for approved Prometheus and Alertmanager forwards once [enrolled](./runbooks/access/README.md). Use only observational requests during investigation. Posting alerts, changing silences and invoking lifecycle endpoints require explicit authorization. Reserve `homelab-admin` for deliberate administrative work or diagnostics outside those grants. Never fall back automatically.
 - **Suspend Flux before significant manifest surgery**: `flux suspend kustomization apps` so Flux doesn't fight in-progress edits; resume when done.
 - **Snapshot before risky local changes**: take a btrfs snapshot of `/opt` before any session that touches stateful app config or does an upgrade.
 - **Never write plaintext secrets to the repo.** If you generate a Secret manifest, SOPS-encrypt it before it is committed. Never print private keys or tokens into files under version control.
@@ -215,9 +215,9 @@ flux logs --all-namespaces --follow
 sops --encrypt --in-place apps/media/<app>/secret.yaml
 sops apps/media/<app>/secret.yaml          # decrypts into $EDITOR, re-encrypts on save
 
-# Switch kubeconfig context (read-only vs admin)
+# Inspect access and active alerts without switching contexts
 kubectl config get-contexts
-kubectl config use-context <name>
+./runbooks/phase5/17-check-alerts.sh
 
 # Confirm VPN egress IP from inside the download pod
 kubectl exec -n media deploy/gluetun -c sabnzbd -- sh -c 'wget -qO- ifconfig.me'

@@ -296,6 +296,17 @@ routes; administrative kubeconfig access currently targets the node on the LAN.
   behavior must be tested before adopting it. It remains a later add—locking down
   something already public is the harder direction. Tracked as a follow-up.
 
+### Kubernetes operator access
+
+The default `homelab-readonly` and separately issued `homelab-debug` client
+identities share the built-in `view` and custom `homelab-cluster-observer`
+roles. Only debug adds a monitoring Role allowing get/create on
+`pods/portforward` for the ordinal-zero Prometheus and Alertmanager pods.
+StatefulSet names survive restarts. New names require review. All ports on
+those pods are reachable, including HTTP endpoints that can change state.
+Keep admin credentials separate from routine commands. See the
+[enrollment and validation runbook](../runbooks/access/README.md).
+
 ## Secrets architecture
 
 **SOPS + age**, decrypted natively by Flux at apply time.

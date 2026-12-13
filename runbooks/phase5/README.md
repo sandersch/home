@@ -27,6 +27,7 @@ available as `/dev/mapper/hoardvg-backuplv` at `/mnt/backups`.
 | `14-audit-resources.sh` | Audit current reservations and historical CPU, throttling, memory, and OOM metrics |
 | `15-validate-zigbee2mqtt-monitoring.sh` | Validate Zigbee2MQTT's critical ingress probe, the Zigbee and Z-Wave coordinator TCP probes, the MQTT exporter's bridge-health and device-availability metrics, and alerts |
 | `16-validate-smartctl-exporter.sh` | Validate SMART telemetry for all 18 disks, the Prometheus target, and `homelab.disks` rules, and optionally run a Pushover drill |
+| `17-check-alerts.sh` | Inspect firing/pending Prometheus alerts and optional Alertmanager state using `homelab-debug` |
 
 Both repositories have passed initialization, manual backup, and representative restore
 validation. The nightly local and first naturally scheduled weekly B2 backups both
@@ -118,10 +119,27 @@ workload, or inject an alert. Notification delivery is covered independently by
 `12-test-pushover.sh`, so a routine validation does not need to falsify bridge state
 or interrupt home automation.
 
+## Routine alert inspection
+
+[Enroll homelab-debug](../access/README.md) for the alert helper and resource
+audit. Both explicitly use this context and close their loopback forwards on
+exit. Neither falls back to admin. Direct NUT, SMART and Zigbee exporter
+checks need additional permissions. Keep Pushover injection attended.
+
+```bash
+./runbooks/phase5/17-check-alerts.sh
+./runbooks/phase5/17-check-alerts.sh --include-pending --alertmanager --json
+```
+
+Default output shows firing Prometheus alerts and separates Watchdog.
+`--include-pending` adds pending evaluations. `--alertmanager` adds the version,
+cluster state, received alerts and unexpired silences. `--json` returns
+`alerts`, `heartbeat` and optional `alertmanager`. A successful empty result
+exits zero. Connection and query failures exit nonzero. Treat output as private.
+
 ## Resource audit
 
-Run the audit with a kubeconfig context allowed to port-forward to Prometheus. Keep
-captured reports outside git:
+Keep captured reports outside git.
 
 ```bash
 ./runbooks/phase5/14-audit-resources.sh \
