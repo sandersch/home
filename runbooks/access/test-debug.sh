@@ -69,7 +69,7 @@ case "${!#}" in
       *) echo '{"status":"success","data":{"alerts":[{"state":"firing","labels":{"alertname":"Watchdog"}},{"state":"firing","labels":{"alertname":"Disk","severity":"critical"}},{"state":"pending","labels":{"alertname":"Job"}}]}}' ;;
     esac ;;
   */api/v2/status) echo '{"versionInfo":{"version":"test"},"cluster":{"status":"disabled"}}' ;;
-  */api/v2/alerts) echo '[]' ;;
+  */api/v2/alerts) echo '[{"status":{"state":"active","silencedBy":["s1"]},"labels":{"alertname":"Disk","instance":"minis"}},{"status":{"state":"active"},"labels":{"alertname":"PodAlert","pod":"app-0"}}]' ;;
   */api/v2/silences) echo '[{"status":{"state":"active"}},{"status":{"state":"expired"}}]' ;;
   */api/v1/rules|*/api/v1/targets|*/api/v1/query?query=up) echo '{"status":"success","data":{}}' ;;
   */api/v1/query) echo '{"status":"success","data":{"result":[{"metric":{"namespace":"media","container":"plex"},"value":[1,"1"]}]}}' ;;
@@ -81,8 +81,11 @@ runbooks/access/validate-debug-context.sh
 alerts=runbooks/phase5/17-check-alerts.sh
 "$alerts" --json | jq -e '.alerts|map(.labels.alertname)==["Disk"]' >/dev/null
 "$alerts" --include-pending --alertmanager --json |
-  jq -e '(.alerts|length)==2 and .heartbeat[0].state=="firing" and (.alertmanager.silences|length)==1' >/dev/null
-"$alerts" --alertmanager | grep 'Watchdog: firing'
+  jq -e '(.alerts|length)==2 and .heartbeat[0].state=="firing" and (.alertmanager.alerts|length)==2 and (.alertmanager.silences|length)==1' >/dev/null
+am_out=$("$alerts" --alertmanager)
+grep -q 'Watchdog: firing' <<<"$am_out"
+grep -q $'active\tDisk\tminis\ts1' <<<"$am_out"
+grep -q $'active\tPodAlert\tapp-0\t' <<<"$am_out"
 FAIL=empty "$alerts" | grep 'Firing: 0'
 for fail in invalid forward; do
   if FAIL=$fail "$alerts" 2>/dev/null; then exit 1; fi

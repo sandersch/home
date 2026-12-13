@@ -63,9 +63,13 @@ else
     (.alertmanager // empty |
       "Alertmanager \(.version) (cluster \(.cluster))",
       "Received alerts: \(.alerts|length)",
-      (.alerts[] | [.status.state,.labels.alertname,.labels.instance,
-        (.status.silencedBy|join(","))] | @tsv),
+      (if .alerts==[] then empty else
+        (["STATE","ALERT","INSTANCE","SILENCED BY"],
+         (.alerts[] | [.status.state,.labels.alertname,
+          (.labels.instance // .labels.pod),(.status.silencedBy // [] | join(","))])) | @tsv end),
       "Active or pending silences: \(.silences|length)",
-      (.silences[] | [.status.state,.id,.endsAt,.comment] | @tsv))
+      (if .silences==[] then empty else
+        (["STATE","ID","ENDS AT","COMMENT"],
+         (.silences[] | [.status.state,.id,.endsAt,.comment])) | @tsv end))
   ' "$tmp/report"
 fi

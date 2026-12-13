@@ -27,6 +27,7 @@ available as `/dev/mapper/hoardvg-backuplv` at `/mnt/backups`.
 | `14-audit-resources.sh` | Audit current reservations and historical CPU, throttling, memory, and OOM metrics |
 | `15-validate-zigbee2mqtt-monitoring.sh` | Validate Zigbee2MQTT's critical ingress probe, the Zigbee and Z-Wave coordinator TCP probes, the MQTT exporter's bridge-health and device-availability metrics, and alerts |
 | `16-validate-smartctl-exporter.sh` | Validate SMART telemetry for all 18 disks, the Prometheus target, and `homelab.disks` rules, and optionally run a Pushover drill |
+| `17-check-alerts.sh` | Inspect firing/pending Prometheus alerts and optional Alertmanager state using `homelab-debug` |
 
 Both repositories have passed initialization, manual backup, and representative restore
 validation. The nightly local and first naturally scheduled weekly B2 backups both
