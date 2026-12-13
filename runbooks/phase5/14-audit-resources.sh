@@ -10,7 +10,9 @@
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 require_not_root
-require_tools curl jq kubectl seq
+require_tools curl jq kubectl sed
+# shellcheck source=runbooks/access/monitoring.sh
+source "$RUNBOOKS_DIR/access/monitoring.sh"
 
 window="${RESOURCE_AUDIT_WINDOW:-14d}"
 prometheus_port="${RESOURCE_AUDIT_LOCAL_PORT:-19090}"
@@ -24,40 +26,14 @@ namespace_matcher='media|frigate|home-assistant|mqtt'
   || die "RESOURCE_AUDIT_LOCAL_PORT must be an unprivileged TCP port"
 
 tmpdir="$(mktemp -d /tmp/homelab-resource-audit.XXXXXX)"
-prometheus_forward_pid=""
-cleanup() {
-  if [ -n "$prometheus_forward_pid" ]; then
-    kill "$prometheus_forward_pid" 2>/dev/null || true
-    wait "$prometheus_forward_pid" 2>/dev/null || true
-  fi
-  rm -rf "$tmpdir"
-}
-trap cleanup EXIT
+trap 'close_debug_forwards; rm -rf "$tmpdir"' EXIT
 trap 'exit 130' HUP INT TERM
-
-wait_for_http() {
-  local url="$1" log_file="$2" pid="$3" ready=0
-  for _ in $(seq 1 30); do
-    if curl --fail --silent --show-error "$url" >/dev/null 2>&1; then
-      ready=1
-      break
-    fi
-    if ! kill -0 "$pid" 2>/dev/null; then
-      break
-    fi
-    sleep 1
-  done
-  if [ "$ready" -ne 1 ]; then
-    sed -n '1,120p' "$log_file" >&2
-    die "Prometheus port-forward did not become ready at $url"
-  fi
-}
 
 prom_query() {
   local name="$1" query="$2" output="$tmpdir/$1.json"
-  if ! curl --fail --silent --show-error --get \
+  if ! curl -q --noproxy '*' --fail --silent --show-error --get \
     --data-urlencode "query=$query" \
-    "http://127.0.0.1:$prometheus_port/api/v1/query" >"$output"; then
+    "$debug_url/api/v1/query" >"$output"; then
     die "Prometheus query failed: $name"
   fi
   jq -e '.status == "success" and (.data.result | type == "array")' "$output" >/dev/null \
@@ -71,11 +47,7 @@ active_phase="max by (namespace, pod) (
 )"
 
 step "Open a temporary Prometheus port-forward" >&2
-kubectl -n monitoring port-forward service/kube-prometheus-stack-prometheus \
-  "$prometheus_port:9090" >"$tmpdir/prometheus-port-forward.log" 2>&1 &
-prometheus_forward_pid=$!
-wait_for_http "http://127.0.0.1:$prometheus_port/-/ready" \
-  "$tmpdir/prometheus-port-forward.log" "$prometheus_forward_pid"
+open_debug_forward prometheus 9090 "$tmpdir/prometheus-port-forward.log" "$prometheus_port"
 ok "Prometheus is ready on local port $prometheus_port" >&2
 
 sidecar_init="max by (namespace, pod, container) (
