@@ -10,7 +10,8 @@ mode="${1:-}"
 config="${KUBECONFIG:-$HOME/.kube/config}"
 [[ $config != *:* && -f $config && ! -L $config ]] || die "Use a single regular kubeconfig file"
 config=$(realpath "$config")
-[[ $config != "$REPO_ROOT/"* ]] || die "Keep kubeconfig outside the repository"
+repo=$(realpath "$REPO_ROOT")
+[[ $config != "$repo/"* ]] || die "Keep kubeconfig outside the repository"
 parent=$(dirname "$config")
 name=homelab-debug
 view=$(kubectl --kubeconfig="$config" config view -o json)

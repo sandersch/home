@@ -13,6 +13,7 @@ close_debug_forwards() {
 # Empty local port lets kubectl bind a free port. Only trust its own bind message.
 open_debug_forward() {
   local service=$1 remote=$2 log=$3 port=${4:-} pid bound
+  : >"$log" # The background redirect may not have run before the first read.
   kubectl --context homelab-debug -n monitoring port-forward --address=127.0.0.1 \
     "service/kube-prometheus-stack-$service" "$port:$remote" >"$log" 2>&1 &
   pid=$!
