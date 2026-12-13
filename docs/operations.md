@@ -772,9 +772,14 @@ the guardrails (read-only default, `flux suspend` before manifest surgery, btrfs
 snapshot before risky changes, never commit plaintext secrets, no speculative
 destructive commands). Operationally useful surfaces to expose to the session:
 
-- **kubeconfig** at `~/.kube/config`; keep a read-only context as default and an admin
-  context for deliberate changes. Optionally a scoped `ServiceAccount` + RBAC for
-  programmatic access that's easy to rotate and audit.
+- **kubeconfig** at `~/.kube/config`. Keep `homelab-readonly` selected. After
+  [debug enrollment](../runbooks/access/README.md), use
+  `./runbooks/phase5/17-check-alerts.sh --include-pending --alertmanager`
+  or the resource audit without switching contexts. Both explicitly select
+  `homelab-debug`. The grant includes write-capable HTTP APIs. Use GETs only
+  for investigations. Reserve `homelab-admin` for deliberate elevation.
+  Follow the [renewal and removal procedure](../runbooks/access/README.md#renewal-and-removal)
+  before certificate expiry or on suspected credential loss.
 - **Tailnet application access** through the in-cluster Tailscale Operator Connector,
   which advertises only `10.137.20.10/32` for ingress and `10.137.20.1/32` for split
   DNS. The administrative kubeconfig targets the node API on the LAN; the Connector
