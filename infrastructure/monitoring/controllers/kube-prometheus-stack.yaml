@@ -142,13 +142,15 @@ spec:
           cpu: 300m
           memory: 384Mi
       sidecar:
+        # Since chart 95, each dashboard/datasource reload starts a second Python
+        # process inside the sidecar, so leave room above its idle footprint.
         resources:
           requests:
             cpu: 10m
             memory: 64Mi
           limits:
-            cpu: 50m
-            memory: 128Mi
+            cpu: 200m
+            memory: 192Mi
       testFramework:
         resources:
           requests:
