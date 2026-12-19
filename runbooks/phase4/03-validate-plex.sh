@@ -36,7 +36,7 @@ step "Verify Plex HTTP endpoint through the pod loopback"
 # Capture before matching: under pipefail, `kubectl run --rm | grep -q` fails with
 # SIGPIPE when grep exits before kubectl writes its trailing pod-deleted line.
 # renovate: datasource=docker depName=busybox
-identity="$(kubectl -n media run plex-http-test --restart=Never --rm -i --image=busybox:1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4 \
+identity="$(kubectl -n media run plex-http-test --restart=Never --rm -i --image=busybox:1.38.0@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5 \
   -- wget -qO- http://plex:32400/identity)"
 [[ "$identity" == *'<MediaContainer'* ]] || die "Plex identity endpoint did not return a MediaContainer"
 ok "Plex identity endpoint responded through its Kubernetes Service"
